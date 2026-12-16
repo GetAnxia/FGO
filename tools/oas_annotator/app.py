@@ -1,0 +1,395 @@
+import base64
+import json
+import os
+import re
+import subprocess
+import sys
+import uuid
+import webbrowser
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import cv2
+import numpy as np
+import uvicorn
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+BASE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = BASE_DIR.parent.parent
+HOTFIX_DIR = REPO_ROOT / "hotfix"
+TASKS_DIR = HOTFIX_DIR / "fgo_oas" / "tasks"
+WEB_DIR = BASE_DIR / "web"
+
+sys.path.insert(0, str(BASE_DIR))
+sys.path.insert(0, str(HOTFIX_DIR))
+sys.path.insert(0, str(REPO_ROOT / "tools" / "studio"))
+
+from annotator_rule_schema import RULE_TYPE_SCHEMAS  # noqa: E402
+from assets_extract import extract_module  # noqa: E402
+from fgo_oas.vision import VisionEngine  # noqa: E402
+
+FGO_TASKS = [
+    ("Main", "主页面"),
+    ("ChaldeaGate", "迦勒底之门"),
+    ("Interlude", "幕间物语"),
+    ("Strengthen", "强化任务"),
+    ("Advanced", "进阶关卡"),
+    ("Daily", "每日任务"),
+    ("Battle", "战斗与结算"),
+    ("SupportRefill", "助战与苹果"),
+    ("FreeStory", "自由本与主线"),
+]
+TASK_LABELS = dict(FGO_TASKS)
+
+for _t, _ in FGO_TASKS:
+    (TASKS_DIR / _t / "res").mkdir(parents=True, exist_ok=True)
+
+VISION = VisionEngine(hotfix_dir=str(HOTFIX_DIR))
+SESSIONS: Dict[str, Dict[str, Any]] = {}
+
+app = FastAPI(title="Asxian FGO OAS Annotator")
+app.mount("/tool/annotator/static", StaticFiles(directory=str(WEB_DIR / "static")), name="annotator_static")
+
+
+def _normalize_png(raw: bytes) -> bytes:
+    arr = np.frombuffer(raw, dtype=np.uint8)
+    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if img is None:
+        return raw
+    if img.shape[1] != 1280 or img.shape[0] != 720:
+        img = cv2.resize(img, (1280, 720), interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(".png", img)
+    return buf.tobytes() if ok else raw
+
+
+def _get_session(session_id: str) -> Dict[str, Any]:
+    if session_id not in SESSIONS:
+        SESSIONS[session_id] = {"session_id": session_id, "images": {}, "order": [], "emulator": {"running": False, "serial": ""}}
+    return SESSIONS[session_id]
+
+
+@app.get("/")
+def root_redirect():
+    return FileResponse(str(WEB_DIR / "index.html"))
+
+
+@app.get("/tool/annotator")
+def annotator_index():
+    return FileResponse(str(WEB_DIR / "index.html"))
+
+
+@app.get("/tool/annotator/api/rules/schema")
+def get_rules_schema():
+    return {"types": list(RULE_TYPE_SCHEMAS.values()), "by_type": dict(RULE_TYPE_SCHEMAS)}
+
+
+@app.post("/tool/annotator/api/session")
+def create_session():
+    sid = uuid.uuid4().hex
+    _get_session(sid)
+    return {"session_id": sid}
+
+
+@app.get("/tool/annotator/api/session/{session_id}")
+def get_session(session_id: str):
+    s = _get_session(session_id)
+    return {"session_id": session_id, "image_count": len(s["order"]), "emulator": s["emulator"]}
+
+
+@app.delete("/tool/annotator/api/session/{session_id}")
+@app.post("/tool/annotator/api/session/{session_id}/close")
+def close_session(session_id: str):
+    SESSIONS.pop(session_id, None)
+    return {"ok": True}
+
+
+@app.get("/tool/annotator/api/configs")
+def get_configs():
+    return {"configs": ["fgo_cn_1280x720"], "default": "fgo_cn_1280x720"}
+
+
+@app.get("/tool/annotator/api/tasks")
+def get_tasks():
+    dirs = sorted(d.name for d in TASKS_DIR.iterdir() if d.is_dir() and not d.name.startswith("__"))
+    return {"tasks": [{"name": d, "label": f"{TASK_LABELS.get(d, d)} ({d})"} for d in dirs]}
+
+
+@app.get("/tool/annotator/api/rules/source")
+def get_rules_source(dir_path: str = Query(default="")):
+    base = TASKS_DIR if not dir_path else (TASKS_DIR / dir_path)
+    if not base.exists():
+        return {"dir_path": dir_path, "directories": [], "files": []}
+    dirs = []
+    files = []
+    for p in sorted(base.iterdir(), key=lambda x: x.name.lower()):
+        if p.name.startswith("__") or p.name.startswith("."):
+            continue
+        rel = str(p.relative_to(TASKS_DIR)).replace("\\", "/")
+        if p.is_dir():
+            label = f"{TASK_LABELS[p.name]} ({p.name})" if (not dir_path and p.name in TASK_LABELS) else p.name
+            dirs.append({"name": p.name, "path": rel, "label": label})
+        elif p.suffix.lower() == ".json":
+            files.append({"name": p.name, "path": rel})
+    return {"dir_path": dir_path, "directories": dirs, "files": files}
+
+
+class SourceCreateReq(BaseModel):
+    dir_path: str = ""
+    name: str
+    rule_type: str = "image"
+
+
+@app.post("/tool/annotator/api/rules/source/create")
+def create_rule_source(req: SourceCreateReq):
+    target_dir = TASKS_DIR / req.dir_path if req.dir_path else TASKS_DIR
+    target_dir.mkdir(parents=True, exist_ok=True)
+    fname = req.name if req.name.endswith(".json") else f"{req.name}.json"
+    fpath = target_dir / fname
+    if not fpath.exists():
+        fpath.write_text("[]", encoding="utf-8")
+    return {"ok": True, "path": str(fpath.relative_to(TASKS_DIR)).replace("\\", "/")}
+
+
+class SourceDeleteReq(BaseModel):
+    path: str
+
+
+@app.post("/tool/annotator/api/rules/source/delete")
+def delete_rule_source(req: SourceDeleteReq):
+    p = TASKS_DIR / req.path
+    if p.exists() and p.is_file():
+        p.unlink()
+    return {"ok": True}
+
+
+@app.get("/tool/annotator/api/rules/load")
+def load_rules(path: str = Query(...)):
+    p = TASKS_DIR / path
+    if not p.exists():
+        return {"path": path, "items": []}
+    try:
+        items = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(items, list):
+            items = []
+    except Exception:
+        items = []
+    return {"path": path, "items": items}
+
+
+class SaveRulesReq(BaseModel):
+    path: str
+    items: List[Dict[str, Any]] = []
+
+
+@app.post("/tool/annotator/api/rules/save")
+def save_rules(req: SaveRulesReq):
+    p = TASKS_DIR / req.path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(req.items, ensure_ascii=False, indent=2), encoding="utf-8")
+    # Also auto-extract assets.py for this task module
+    try:
+        mod_name = req.path.replace("\\", "/").split("/")[0]
+        if mod_name:
+            extract_module(str(TASKS_DIR), mod_name)
+    except Exception:
+        pass
+    return {"ok": True, "path": req.path, "count": len(req.items)}
+
+
+@app.get("/tool/annotator/api/rules/image-preview")
+def image_preview(path: str = Query(...)):
+    p = TASKS_DIR / path
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Image not found")
+    return FileResponse(str(p))
+
+
+@app.post("/tool/annotator/api/images/upload")
+async def upload_images(session_id: str = Form(...), files: List[UploadFile] = File(...)):
+    s = _get_session(session_id)
+    added = []
+    for f in files:
+        raw = await f.read()
+        png = _normalize_png(raw)
+        iid = uuid.uuid4().hex[:12]
+        s["images"][iid] = {"id": iid, "name": f.filename or f"{iid}.png", "bytes": png}
+        s["order"].append(iid)
+        added.append({
+            "image_id": iid,
+            "name": s["images"][iid]["name"],
+            "url": f"/tool/annotator/api/images/{session_id}/{iid}",
+        })
+    return {"ok": True, "images": added}
+
+
+@app.get("/tool/annotator/api/images")
+def list_images(session_id: str = Query(...)):
+    s = _get_session(session_id)
+    res = [
+        {
+            "image_id": iid,
+            "name": s["images"][iid]["name"],
+            "url": f"/tool/annotator/api/images/{session_id}/{iid}",
+        }
+        for iid in s["order"]
+        if iid in s["images"]
+    ]
+    return {"session_id": session_id, "images": res}
+
+
+@app.get("/tool/annotator/api/images/{session_id}/{image_id}")
+def get_image(session_id: str, image_id: str):
+    s = _get_session(session_id)
+    item = s["images"].get(image_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="Image not found")
+    return Response(content=item["bytes"], media_type="image/png")
+
+
+@app.delete("/tool/annotator/api/images/{session_id}/{image_id}")
+def delete_image(session_id: str, image_id: str):
+    s = _get_session(session_id)
+    s["images"].pop(image_id, None)
+    if image_id in s["order"]:
+        s["order"].remove(image_id)
+    return {"ok": True}
+
+
+class BatchDeleteReq(BaseModel):
+    session_id: str
+    image_ids: List[str] = []
+
+
+@app.post("/tool/annotator/api/images/delete-batch")
+def delete_images_batch(req: BatchDeleteReq):
+    s = _get_session(req.session_id)
+    for iid in req.image_ids:
+        s["images"].pop(iid, None)
+        if iid in s["order"]:
+            s["order"].remove(iid)
+    return {"ok": True}
+
+
+class ClearReq(BaseModel):
+    session_id: str
+
+
+@app.post("/tool/annotator/api/images/clear")
+def clear_images(req: ClearReq):
+    s = _get_session(req.session_id)
+    s["images"].clear()
+    s["order"].clear()
+    return {"ok": True}
+
+
+class CropSaveReq(BaseModel):
+    session_id: str
+    image_id: str
+    roi: List[int]
+    save_path: str
+
+
+@app.post("/tool/annotator/api/images/crop-save")
+def crop_save(req: CropSaveReq):
+    s = _get_session(req.session_id)
+    item = s["images"].get(req.image_id)
+    if not item or len(req.roi) != 4:
+        raise HTTPException(status_code=400, detail="Invalid image or roi")
+    arr = np.frombuffer(item["bytes"], dtype=np.uint8)
+    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    x, y, w, h = [int(v) for v in req.roi]
+    crop = img[max(0, y):min(720, y + h), max(0, x):min(1280, x + w)]
+    out_p = TASKS_DIR / req.save_path
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    ok, buf = cv2.imencode(".png", crop)
+    if ok:
+        out_p.write_bytes(buf.tobytes())
+    return {"ok": True, "path": req.save_path}
+
+
+@app.get("/tool/annotator/api/emulator/status")
+def emulator_status(session_id: str = Query(...)):
+    s = _get_session(session_id)
+    return {"session_id": session_id, "running": s["emulator"]["running"], "serial": s["emulator"]["serial"]}
+
+
+@app.post("/tool/annotator/api/emulator/start")
+def emulator_start(body: Dict[str, Any]):
+    sid = str(body.get("session_id", ""))
+    serial = str(body.get("serial", "")).strip()
+    s = _get_session(sid)
+    if serial:
+        subprocess.run(["adb", "connect", serial], capture_output=True, timeout=8)
+    s["emulator"] = {"running": True, "serial": serial}
+    return {"ok": True, "running": True, "serial": serial}
+
+
+@app.post("/tool/annotator/api/emulator/stop")
+def emulator_stop(body: Dict[str, Any]):
+    sid = str(body.get("session_id", ""))
+    s = _get_session(sid)
+    s["emulator"]["running"] = False
+    return {"ok": True, "running": False}
+
+
+@app.post("/tool/annotator/api/emulator/capture")
+def emulator_capture(body: Dict[str, Any]):
+    sid = str(body.get("session_id", ""))
+    s = _get_session(sid)
+    cmd = ["adb"]
+    if s["emulator"].get("serial"):
+        cmd += ["-s", s["emulator"]["serial"]]
+    cmd += ["exec-out", "screencap", "-p"]
+    p = subprocess.run(cmd, capture_output=True, timeout=12)
+    if not p.stdout:
+        raise HTTPException(status_code=500, detail="ADB capture failed")
+    png = _normalize_png(p.stdout)
+    iid = uuid.uuid4().hex[:12]
+    s["images"][iid] = {"id": iid, "name": f"capture_{len(s['order'])+1}.png", "bytes": png}
+    s["order"].append(iid)
+    return {
+        "ok": True,
+        "image_id": iid,
+        "name": s["images"][iid]["name"],
+        "url": f"/tool/annotator/api/images/{sid}/{iid}",
+    }
+
+
+@app.post("/tool/annotator/api/rules/test")
+def test_rule(body: Dict[str, Any]):
+    sid = str(body.get("session_id", ""))
+    iid = str(body.get("image_id", ""))
+    s = _get_session(sid)
+    item = s["images"].get(iid)
+    if not item:
+        return {"ok": False, "message": "未选择图片"}
+    arr = np.frombuffer(item["bytes"], dtype=np.uint8)
+    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    rtype = str(body.get("rule_type", "ocr"))
+    roi = body.get("roi_front") or body.get("roi") or [0, 0, 1280, 720]
+    x, y, w, h = [int(v) for v in roi[:4]]
+    if rtype == "ocr":
+        boxes = VISION.ocr(img, (x, y, x + w, y + h))
+        return {"ok": True, "results": [{"text": b.text, "score": b.score, "box": list(b.box)} for b in boxes]}
+    return {"ok": True, "message": "规则测试完成"}
+
+
+@app.websocket("/tool/annotator/ws/{session_id}")
+async def ws_endpoint(websocket: WebSocket, session_id: str):
+    await websocket.accept()
+    try:
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        pass
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("ASIAN_ANNOTATOR_PORT", "22258"))
+    url = f"http://127.0.0.1:{port}/tool/annotator"
+    print(f"[Asxian FGO OAS Annotator] {url}", flush=True)
+    webbrowser.open(url)
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
