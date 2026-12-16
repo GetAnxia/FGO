@@ -483,6 +483,13 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnSaveSettings.setOnClickListener { saveSettingsFromUi() }
 
+        binding.btnCopyLogs.setOnClickListener {
+            val allLogs = LogBus.logs.value.joinToString("\n")
+            val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("Asxian Logs", allLogs))
+            Toast.makeText(this, "已复制全部实时日志", Toast.LENGTH_SHORT).show()
+        }
+
         binding.btnToggleOverlay.setOnClickListener {
             if (overlayRunning) {
                 stopService(Intent(this, FloatingControlService::class.java))
@@ -505,7 +512,10 @@ class MainActivity : AppCompatActivity() {
     private fun observeLogsAndPreview() {
         lifecycleScope.launch {
             LogBus.logs.collect { lines ->
-                binding.tvLogs.text = lines.takeLast(16).joinToString("\n")
+                binding.tvLogs.text = lines.joinToString("\n")
+                binding.svLogs.post {
+                    binding.svLogs.fullScroll(View.FOCUS_DOWN)
+                }
             }
         }
         lifecycleScope.launch {

@@ -363,6 +363,7 @@ class FloatingControlService : Service() {
         tvPanelLogs = TextView(this).apply {
             setTextColor(Color.parseColor("#E6E1E5"))
             textSize = 10.5f
+            setTextIsSelectable(true)
             setPadding(dp(10), dp(10), dp(10), dp(10))
         }
         tabLogContainer = ScrollView(this).apply {
@@ -482,7 +483,8 @@ class FloatingControlService : Service() {
     private fun observeState() {
         scope.launch {
             LogBus.logs.collect { lines ->
-                tvPanelLogs?.text = lines.takeLast(14).joinToString("\n")
+                tvPanelLogs?.text = lines.takeLast(80).joinToString("\n")
+                tabLogContainer?.post { tabLogContainer?.fullScroll(View.FOCUS_DOWN) }
             }
         }
         scope.launch {
