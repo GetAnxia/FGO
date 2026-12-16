@@ -51,7 +51,8 @@ class VirtualDisplayManager(private val context: Context) {
     fun captureBgrViaShizuku(shell: IShellService): Mat? {
         if (!isActive) return null
         return try {
-            val bytes = shell.screencapDisplayPng(displayId)
+            // Read JPEG directly from localhost ShellVdMain socket (bypasses 1MB Binder buffer limit!)
+            val bytes = fetchDirectFromDaemon() ?: shell.screencapDisplayPng(displayId)
             if (bytes == null || bytes.isEmpty()) return null
 
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { bmp ->
@@ -69,6 +70,25 @@ class VirtualDisplayManager(private val context: Context) {
             }
         } catch (e: Throwable) {
             LogBus.i("虚拟屏取帧异常: ${e.message}")
+            null
+        }
+    }
+
+    private fun fetchDirectFromDaemon(): ByteArray? {
+        return try {
+            java.net.Socket("127.0.0.1", ShellVdMain.PORT).use { sock ->
+                sock.soTimeout = 1500
+                val dos = java.io.DataOutputStream(sock.getOutputStream())
+                val dis = java.io.DataInputStream(sock.getInputStream())
+                dos.writeUTF("FRAME")
+                dos.flush()
+                val len = dis.readInt()
+                if (len <= 0) return null
+                val buf = ByteArray(len)
+                dis.readFully(buf)
+                buf
+            }
+        } catch (_: Throwable) {
             null
         }
     }
