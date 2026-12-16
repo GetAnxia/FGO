@@ -54,6 +54,35 @@ object ShellVdMain {
     private var vdHeight = 720
     private var vdDisplayId = -1
     private var errorMsg = ""
+    private var touchDownTime = 0L
+
+    private val vdBridgeStub = object : IVdBridge.Stub() {
+        override fun getDisplayId(): Int = vdDisplayId
+
+        override fun setPreviewSurface(surface: Surface?) {
+            if (surface != null && surface.isValid) {
+                try {
+                    virtualDisplay?.setSurface(surface)
+                } catch (_: Throwable) {
+                }
+            }
+        }
+
+        override fun clearPreviewSurface() {
+            try {
+                imageReader?.surface?.let { virtualDisplay?.setSurface(it) }
+            } catch (_: Throwable) {
+            }
+        }
+
+        override fun injectTouch(action: Int, x: Float, y: Float) {
+            val now = SystemClock.uptimeMillis()
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                touchDownTime = now
+            }
+            injectMotion(action, touchDownTime, now, x, y)
+        }
+    }
 
     @JvmStatic
     fun main(args: Array<String>) {
@@ -68,6 +97,9 @@ object ShellVdMain {
             val reader = ImageReader.newInstance(vdWidth, vdHeight, PixelFormat.RGBA_8888, 4)
             imageReader = reader
             vdDisplayId = createViaVdm(reader.surface, vdWidth, vdHeight, dpi)
+            if (vdDisplayId > 0) {
+                attachBridgeToApp()
+            }
         } catch (e: Throwable) {
             val c = e.cause ?: e
             errorMsg = "${c.javaClass.simpleName}: ${c.message}"
@@ -374,6 +406,47 @@ object ShellVdMain {
             injectMotion(android.view.MotionEvent.ACTION_MOVE, downTime, SystemClock.uptimeMillis(), cx, cy)
         }
         injectMotion(android.view.MotionEvent.ACTION_UP, downTime, SystemClock.uptimeMillis(), x2, y2)
+    }
+
+    @SuppressLint("PrivateApi")
+    private fun attachBridgeToApp() {
+        try {
+            val smClass = Class.forName("android.os.ServiceManager")
+            val amBinder = smClass.getMethod("getService", String::class.java).invoke(null, "activity") as IBinder
+            val am = Class.forName("android.app.IActivityManager\$Stub")
+                .getMethod("asInterface", IBinder::class.java).invoke(null, amBinder)
+            val token = android.os.Binder()
+            val holder = am.javaClass.getMethod(
+                "getContentProviderExternal",
+                String::class.java,
+                Int::class.javaPrimitiveType,
+                IBinder::class.java,
+                String::class.java
+            ).invoke(am, "com.fgo.auto.bridge", 0, token, "fgo_bridge") ?: return
+            val provider = holder.javaClass.getField("provider").get(holder) ?: return
+            val extras = android.os.Bundle().apply { putBinder("bridge", vdBridgeStub) }
+            val attrSource = TrueShellContext().attributionSource
+            try {
+                provider.javaClass.getMethod(
+                    "call",
+                    android.content.AttributionSource::class.java,
+                    String::class.java,
+                    String::class.java,
+                    String::class.java,
+                    android.os.Bundle::class.java
+                ).invoke(provider, attrSource, "com.fgo.auto.bridge", "attach", null, extras)
+            } catch (_: NoSuchMethodException) {
+                provider.javaClass.getMethod(
+                    "call",
+                    String::class.java,
+                    String::class.java,
+                    String::class.java,
+                    String::class.java,
+                    android.os.Bundle::class.java
+                ).invoke(provider, "com.android.shell", "com.fgo.auto.bridge", "attach", null, extras)
+            }
+        } catch (_: Throwable) {
+        }
     }
 
     private fun cleanup() {

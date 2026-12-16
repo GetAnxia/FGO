@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.SurfaceHolder
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -20,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import com.fgo.auto.LogBus
 import com.fgo.auto.R
 import com.fgo.auto.databinding.ActivityMainBinding
+import com.fgo.auto.device.BridgeAttachProvider
 import com.fgo.auto.engine.DefeatAction
 import com.fgo.auto.engine.EngineRuntime
 import com.fgo.auto.engine.RunMode
@@ -78,15 +80,34 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupBottomNav() {
         binding.bottomNav.setOnItemSelectedListener { item ->
+            val onScreen = item.itemId == R.id.nav_screen
             binding.tabHome.visibility = if (item.itemId == R.id.nav_home) View.VISIBLE else View.GONE
-            binding.tabScreen.visibility = if (item.itemId == R.id.nav_screen) View.VISIBLE else View.GONE
+            binding.tabScreen.visibility = if (onScreen) View.VISIBLE else View.GONE
             binding.tabSettings.visibility = if (item.itemId == R.id.nav_settings) View.VISIBLE else View.GONE
             binding.tvTopTitle.text = when (item.itemId) {
                 R.id.nav_screen -> "FGO / 画面"
                 R.id.nav_settings -> "FGO / 设置"
                 else -> "FGO / 主页"
             }
+            if (onScreen) {
+                attachGpuSurfaceIfReady()
+            } else {
+                try { BridgeAttachProvider.vdBridge?.clearPreviewSurface() } catch (_: Throwable) {}
+            }
             true
+        }
+    }
+
+    private fun attachGpuSurfaceIfReady() {
+        val bridge = BridgeAttachProvider.vdBridge
+        if (bridge != null && EngineRuntime.device.virtualDisplay.isActive) {
+            binding.svVirtualPreview.visibility = View.VISIBLE
+            binding.ivVirtualPreview.visibility = View.GONE
+            binding.tvPreviewHint.visibility = View.GONE
+            val holder = binding.svVirtualPreview.holder
+            if (holder.surface != null && holder.surface.isValid) {
+                try { bridge.setPreviewSurface(holder.surface) } catch (_: Throwable) {}
+            }
         }
     }
 
@@ -345,6 +366,37 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        binding.svVirtualPreview.holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                if (binding.tabScreen.visibility == View.VISIBLE) {
+                    try { BridgeAttachProvider.vdBridge?.setPreviewSurface(holder.surface) } catch (_: Throwable) {}
+                }
+            }
+            override fun surfaceChanged(holder: SurfaceHolder, f: Int, w: Int, h: Int) {}
+            override fun surfaceDestroyed(holder: SurfaceHolder) {
+                try { BridgeAttachProvider.vdBridge?.clearPreviewSurface() } catch (_: Throwable) {}
+            }
+        })
+
+        // Real-time 60 FPS GPU SurfaceView touch passthrough (DOWN / MOVE / UP)
+        binding.svVirtualPreview.setOnTouchListener { v, event ->
+            if (!binding.swManualControl.isChecked || v.width <= 0 || v.height <= 0) {
+                return@setOnTouchListener false
+            }
+            val bridge = BridgeAttachProvider.vdBridge ?: return@setOnTouchListener false
+            val x1280 = (event.x / v.width * 1280f).coerceIn(0f, 1279f)
+            val y720 = (event.y / v.height * 720f).coerceIn(0f, 719f)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    lifecycleScope.launch(Dispatchers.Default) {
+                        try { bridge.injectTouch(event.actionMasked, x1280, y720) } catch (_: Throwable) {}
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+
         var downX = 0f
         var downY = 0f
         binding.ivVirtualPreview.setOnTouchListener { v, event ->
@@ -423,13 +475,17 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             while (isActive) {
                 if (binding.tabScreen.visibility == View.VISIBLE && EngineRuntime.device.virtualDisplay.isActive) {
-                    withContext(Dispatchers.Default) {
-                        EngineRuntime.device.captureNormalized()?.release()
-                    }
-                    val bmp = EngineRuntime.device.virtualDisplay.latestPreviewBitmap
-                    if (bmp != null && !bmp.isRecycled) {
-                        binding.ivVirtualPreview.setImageBitmap(bmp)
-                        binding.tvPreviewHint.visibility = View.GONE
+                    if (BridgeAttachProvider.vdBridge != null) {
+                        attachGpuSurfaceIfReady()
+                    } else {
+                        withContext(Dispatchers.Default) {
+                            EngineRuntime.device.captureNormalized()?.release()
+                        }
+                        val bmp = EngineRuntime.device.virtualDisplay.latestPreviewBitmap
+                        if (bmp != null && !bmp.isRecycled) {
+                            binding.ivVirtualPreview.setImageBitmap(bmp)
+                            binding.tvPreviewHint.visibility = View.GONE
+                        }
                     }
                 }
                 delay(900)

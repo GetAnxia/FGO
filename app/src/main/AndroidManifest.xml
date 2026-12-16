@@ -40,6 +40,12 @@
         </service>
 
         <provider
+            android:name=".device.BridgeAttachProvider"
+            android:authorities="${applicationId}.bridge"
+            android:enabled="true"
+            android:exported="true" />
+
+        <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
             android:enabled="true"
