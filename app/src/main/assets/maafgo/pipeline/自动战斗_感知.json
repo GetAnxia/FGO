@@ -1,0 +1,949 @@
+{
+    "战斗-出卡后下载重试": {
+        "doc": "原生自动战斗通用出卡后轮询专用；参考进本-断网重连，复用右侧重试按钮模板及日服OCR区域，不点左侧退出。仅识别并点击按钮，下一回合/胜利/失败仍由runtime重新截图确认；不重发指令卡、不重置动画等待总时限、不使用画面冻结检测。2026-11-18国服资源下载失败截图中按钮位于右下[700,510,300,110]附近。",
+        "recognition": {
+            "type": "And",
+            "param": {"all_of": ["进本-断网重连"]}
+        },
+        "action": {"type": "Click"},
+        "post_delay": 1000,
+        "timeout": 1000,
+        "next": [],
+        "on_error": []
+    },
+    "战斗_主界面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    1058,
+                    508,
+                    152,
+                    54
+                ],
+                "template": "battle/scene_main_battle.png",
+                "green_mask": true
+            }
+        }
+    },
+    "战斗_当前轮次": {
+        "doc": "额外回合只读国服战斗场次和日服 BATTLE 的首行数字。感知层按需切换 ROI，优先接受完整场次。仅在各区域都未读到合法分数时，才将 212 这类三位数中间的 1 视为斜杠。",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [878, 11, 60, 26],
+                "only_rec": true,
+                "expected": "[/／]|^[1-9１-９][1１][1-9１-９]$",
+                "threshold": 0.80
+            }
+        }
+    },
+    "战斗_轮次重拍等待": {
+        "doc": "同帧多个区域均无法确认场次时，短暂等待后重拍一次，复核操作界面再读场次，不点击。",
+        "action": {"type": "DoNothing"},
+        "post_delay": 200,
+        "next": []
+    },
+    "战斗_御主换人后等待主界面": {
+        "doc": "只在发送御主换人确认后进入。先等换人界面的特征消失，再加速和确认主界面。换人界面底下仍可能看到作战按钮。",
+        "action": {"type": "DoNothing"},
+        "pre_delay": 0,
+        "post_delay": 150,
+        "timeout": 8000,
+        "next": ["战斗_换人界面关闭后加速"],
+        "on_error": []
+    },
+    "战斗_换人界面关闭后加速": {
+        "doc": "换人界面的标题和右上角关闭按钮均已消失时才点击加速，避免提前点掉换人界面。之后复用战斗_换人后主界面。",
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": ["战斗_换人界面关闭按钮", "战斗_换人界面"]
+            }
+        },
+        "inverse": true,
+        "action": {"type": "Click", "param": {"target": [1240, 20]}},
+        "pre_delay": 0,
+        "repeat": 2,
+        "repeat_delay": 50,
+        "post_delay": 3000,
+        "timeout": 20000,
+        "next": ["战斗_换人后主界面"],
+        "on_error": []
+    },
+    "战斗_换人界面关闭按钮": {
+        "doc": "换人子屏右上角菱形关闭按钮。模板取自日服实拍，补足标题在退场过渡时暂未读到的情况。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [1188, 102, 69, 67],
+                "template": "battle/skill/御主换人关闭.png",
+                "threshold": 0.80
+            }
+        }
+    },
+    "战斗_换人后等待主界面": {
+        "doc": "用于自然退场后的候补入场，固定等待3秒过渡，再由next在8秒内识别主界面；界面检查不发送点击。",
+        "action": {
+            "type": "DoNothing"
+        },
+        "pre_delay": 0,
+        "post_delay": 3000,
+        "timeout": 8000,
+        "next": [
+            "战斗_换人后主界面"
+        ],
+        "on_error": []
+    },
+    "战斗_换人后主界面": {
+        "doc": "沿用战斗主界面模板、ROI及0.7阈值；命中即返回runtime，停止或超时不更新阵容。战斗画面有持续动画，不以像素静止作为继续条件。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    1058,
+                    508,
+                    152,
+                    54
+                ],
+                "template": "battle/scene_main_battle.png",
+                "green_mask": true,
+                "threshold": 0.7
+            }
+        },
+        "action": {
+            "type": "DoNothing"
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [],
+        "on_error": []
+    },
+    "战斗_从者1技能1_CD": {
+        "doc": "技能按钮上出现 CD 数字(0-9 任一命中)即在冷却, 滑动窗口模板匹配 digits 目录数字模板",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    82,
+                    585,
+                    35,
+                    37
+                ],
+                "template": [
+                    "battle/digits/0.png",
+                    "battle/digits/1.png",
+                    "battle/digits/2.png",
+                    "battle/digits/3.png",
+                    "battle/digits/4.png",
+                    "battle/digits/5.png",
+                    "battle/digits/6.png",
+                    "battle/digits/7.png",
+                    "battle/digits/8.png",
+                    "battle/digits/9.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.80
+            }
+        }
+    },
+    "战斗_从者1技能2_CD": {
+        "doc": "技能按钮上出现 CD 数字(0-9 任一命中)即在冷却, 滑动窗口模板匹配 digits 目录数字模板",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    169,
+                    584,
+                    35,
+                    37
+                ],
+                "template": [
+                    "battle/digits/0.png",
+                    "battle/digits/1.png",
+                    "battle/digits/2.png",
+                    "battle/digits/3.png",
+                    "battle/digits/4.png",
+                    "battle/digits/5.png",
+                    "battle/digits/6.png",
+                    "battle/digits/7.png",
+                    "battle/digits/8.png",
+                    "battle/digits/9.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.80
+            }
+        }
+    },
+    "战斗_从者1技能3_CD": {
+        "doc": "技能按钮上出现 CD 数字(0-9 任一命中)即在冷却, 滑动窗口模板匹配 digits 目录数字模板",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    259,
+                    580,
+                    35,
+                    42
+                ],
+                "template": [
+                    "battle/digits/0.png",
+                    "battle/digits/1.png",
+                    "battle/digits/2.png",
+                    "battle/digits/3.png",
+                    "battle/digits/4.png",
+                    "battle/digits/5.png",
+                    "battle/digits/6.png",
+                    "battle/digits/7.png",
+                    "battle/digits/8.png",
+                    "battle/digits/9.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.80
+            }
+        }
+    },
+    "战斗_从者2技能1_CD": {
+        "doc": "技能按钮上出现 CD 数字(0-9 任一命中)即在冷却, 滑动窗口模板匹配 digits 目录数字模板",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    398,
+                    581,
+                    36,
+                    41
+                ],
+                "template": [
+                    "battle/digits/0.png",
+                    "battle/digits/1.png",
+                    "battle/digits/2.png",
+                    "battle/digits/3.png",
+                    "battle/digits/4.png",
+                    "battle/digits/5.png",
+                    "battle/digits/6.png",
+                    "battle/digits/7.png",
+                    "battle/digits/8.png",
+                    "battle/digits/9.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.80
+            }
+        }
+    },
+    "战斗_从者2技能2_CD": {
+        "doc": "技能按钮上出现 CD 数字(0-9 任一命中)即在冷却, 滑动窗口模板匹配 digits 目录数字模板",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    485,
+                    581,
+                    35,
+                    42
+                ],
+                "template": [
+                    "battle/digits/0.png",
+                    "battle/digits/1.png",
+                    "battle/digits/2.png",
+                    "battle/digits/3.png",
+                    "battle/digits/4.png",
+                    "battle/digits/5.png",
+                    "battle/digits/6.png",
+                    "battle/digits/7.png",
+                    "battle/digits/8.png",
+                    "battle/digits/9.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.80
+            }
+        }
+    },
+    "战斗_从者2技能3_CD": {
+        "doc": "技能按钮上出现 CD 数字(0-9 任一命中)即在冷却, 滑动窗口模板匹配 digits 目录数字模板",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    575,
+                    579,
+                    35,
+                    42
+                ],
+                "template": [
+                    "battle/digits/0.png",
+                    "battle/digits/1.png",
+                    "battle/digits/2.png",
+                    "battle/digits/3.png",
+                    "battle/digits/4.png",
+                    "battle/digits/5.png",
+                    "battle/digits/6.png",
+                    "battle/digits/7.png",
+                    "battle/digits/8.png",
+                    "battle/digits/9.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.80
+            }
+        }
+    },
+    "战斗_从者3技能1_CD": {
+        "doc": "技能按钮上出现 CD 数字(0-9 任一命中)即在冷却, 滑动窗口模板匹配 digits 目录数字模板",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    717,
+                    581,
+                    35,
+                    42
+                ],
+                "template": [
+                    "battle/digits/0.png",
+                    "battle/digits/1.png",
+                    "battle/digits/2.png",
+                    "battle/digits/3.png",
+                    "battle/digits/4.png",
+                    "battle/digits/5.png",
+                    "battle/digits/6.png",
+                    "battle/digits/7.png",
+                    "battle/digits/8.png",
+                    "battle/digits/9.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.80
+            }
+        }
+    },
+    "战斗_从者3技能2_CD": {
+        "doc": "技能按钮上出现 CD 数字(0-9 任一命中)即在冷却, 滑动窗口模板匹配 digits 目录数字模板",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    802,
+                    582,
+                    35,
+                    42
+                ],
+                "template": [
+                    "battle/digits/0.png",
+                    "battle/digits/1.png",
+                    "battle/digits/2.png",
+                    "battle/digits/3.png",
+                    "battle/digits/4.png",
+                    "battle/digits/5.png",
+                    "battle/digits/6.png",
+                    "battle/digits/7.png",
+                    "battle/digits/8.png",
+                    "battle/digits/9.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.80
+            }
+        }
+    },
+    "战斗_从者3技能3_CD": {
+        "doc": "技能按钮上出现 CD 数字(0-9 任一命中)即在冷却, 滑动窗口模板匹配 digits 目录数字模板。ROI 较窄, 取按钮数字区",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    892,
+                    579,
+                    36,
+                    42
+                ],
+                "template": [
+                    "battle/digits/0.png",
+                    "battle/digits/1.png",
+                    "battle/digits/2.png",
+                    "battle/digits/3.png",
+                    "battle/digits/4.png",
+                    "battle/digits/5.png",
+                    "battle/digits/6.png",
+                    "battle/digits/7.png",
+                    "battle/digits/8.png",
+                    "battle/digits/9.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.80
+            }
+        }
+    },
+    "战斗_卡1": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    36,
+                    520,
+                    204,
+                    100
+                ],
+                "expected": [
+                    "力击",
+                    "迅击",
+                    "技击",
+                    "Buster",
+                    "Arts",
+                    "Quick"
+                ]
+            }
+        }
+    },
+    "战斗_卡2": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    277,
+                    520,
+                    228,
+                    99
+                ],
+                "expected": [
+                    "力击",
+                    "迅击",
+                    "技击",
+                    "Buster",
+                    "Arts",
+                    "Quick"
+                ]
+            }
+        }
+    },
+    "战斗_卡3": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    525,
+                    515,
+                    226,
+                    104
+                ],
+                "expected": [
+                    "力击",
+                    "迅击",
+                    "技击",
+                    "Buster",
+                    "Arts",
+                    "Quick"
+                ]
+            }
+        }
+    },
+    "战斗_卡4": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    796,
+                    520,
+                    208,
+                    99
+                ],
+                "expected": [
+                    "力击",
+                    "迅击",
+                    "技击",
+                    "Buster",
+                    "Arts",
+                    "Quick"
+                ]
+            }
+        }
+    },
+    "战斗_卡5": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1062,
+                    517,
+                    196,
+                    108
+                ],
+                "expected": [
+                    "力击",
+                    "迅击",
+                    "技击",
+                    "Buster",
+                    "Arts",
+                    "Quick"
+                ]
+            }
+        }
+    },
+    "战斗_指令卡_暴击星": {
+        "doc": "从下排面卡的金色星形徽标定位暴击率。国服 MaaMCP 连拍中徽标随卡片上下移动，感知层按槽位限定搜索范围，再用命中的星形定位「战斗_指令卡_暴击率」；国日服 0% 的卡没有徽标。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [21, 329, 61, 102],
+                "template": "battle/card_state/crit_star.png",
+                "threshold": 0.60
+            }
+        }
+    },
+    "战斗_指令卡_暴击率": {
+        "doc": "在金色星形徽标右侧读取已结算的银白色百分比。感知层用「战斗_指令卡_暴击星」的命中位置覆盖本节点 ROI，并排除刚展开选卡界面时滚动的金色数字。",
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [67, 348, 106, 47],
+                "only_rec": true,
+                "expected": "^(?:[1-9]0|100)%$",
+                "threshold": 0.80
+            }
+        }
+    },
+    "战斗_失败": {
+        "doc": "同时覆盖常规全灭页面与地狱试炼不可续关的战斗结束弹窗。试炼分支必须同时命中失败标题和劝退正文，仅识别，不关闭或重试。",
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    "战斗_失败_常规",
+                    "战斗_失败_地狱试炼"
+                ]
+            }
+        }
+    },
+    "战斗_失败_地狱试炼": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "地狱的试炼-失败标题",
+                    "地狱的试炼-失败劝退正文"
+                ]
+            }
+        }
+    },
+    "战斗_失败_常规": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    507,
+                    361,
+                    269,
+                    74
+                ],
+                "template": "battle/scene_defeat.png",
+                "green_mask": true
+            }
+        }
+    },
+    "战斗_御主技能1_CD": {
+        "doc": "御主技能菜单展开时按钮上出现 CD 数字(0-9 任一命中)即在冷却, 滑动窗口模板匹配 digits 目录数字模板。菜单收起时 ROI 无数字不命中, 由执行层兜底",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    901,
+                    315,
+                    46,
+                    38
+                ],
+                "template": [
+                    "battle/digits/0.png",
+                    "battle/digits/1.png",
+                    "battle/digits/2.png",
+                    "battle/digits/3.png",
+                    "battle/digits/4.png",
+                    "battle/digits/5.png",
+                    "battle/digits/6.png",
+                    "battle/digits/7.png",
+                    "battle/digits/8.png",
+                    "battle/digits/9.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.82
+            }
+        }
+    },
+    "战斗_御主技能2_CD": {
+        "doc": "御主技能菜单展开时按钮上出现 CD 数字(0-9 任一命中)即在冷却, 滑动窗口模板匹配 digits 目录数字模板。菜单收起时 ROI 无数字不命中, 由执行层兜底",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    991,
+                    312,
+                    45,
+                    38
+                ],
+                "template": [
+                    "battle/digits/0.png",
+                    "battle/digits/1.png",
+                    "battle/digits/2.png",
+                    "battle/digits/3.png",
+                    "battle/digits/4.png",
+                    "battle/digits/5.png",
+                    "battle/digits/6.png",
+                    "battle/digits/7.png",
+                    "battle/digits/8.png",
+                    "battle/digits/9.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.82
+            }
+        }
+    },
+    "战斗_御主技能3_CD": {
+        "doc": "御主技能菜单展开时按钮上出现 CD 数字(0-9 任一命中)即在冷却, 滑动窗口模板匹配 digits 目录数字模板。菜单收起时 ROI 无数字不命中, 由执行层兜底",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    1078,
+                    312,
+                    46,
+                    38
+                ],
+                "template": [
+                    "battle/digits/0.png",
+                    "battle/digits/1.png",
+                    "battle/digits/2.png",
+                    "battle/digits/3.png",
+                    "battle/digits/4.png",
+                    "battle/digits/5.png",
+                    "battle/digits/6.png",
+                    "battle/digits/7.png",
+                    "battle/digits/8.png",
+                    "battle/digits/9.png"
+                ],
+                "green_mask": true,
+                "threshold": 0.82
+            }
+        }
+    },
+    "战斗_换人界面": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    101,
+                    119,
+                    1070,
+                    79
+                ],
+                "expected": [
+                    "请从首发成员和候补成员中",
+                    "スターティングメンバー、サブメンバーから、入れ替えたいサーヴァントをそれぞれ1騎ずつ選んでください",
+                    "入れ替えたいサーヴァント",
+                    "入れ替えたい",
+                    "スターティングメンバー、サブメンバーから",
+                    "1騎ずつ選んでください"
+                ]
+            }
+        }
+    },
+    "战斗_敌人1": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    7,
+                    2,
+                    242,
+                    89
+                ],
+                "expected": "\\d+"
+            }
+        }
+    },
+    "战斗_敌人1_选中": {
+        "doc": "职阶框上尖与左尖须同时出现亮蓝描边。术阶冠位钻研战实测，未选中的冠位图标内部本身有蓝色，右侧目标集中另有红框。敌人2、3的选中节点复用同一判据。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {"recognition": {"type": "ColorMatch", "param": {
+                        "roi": [24, 0, 40, 17], "method": 40,
+                        "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+                    }}},
+                    {"recognition": {"type": "ColorMatch", "param": {
+                        "roi": [0, 29, 21, 29], "method": 40,
+                        "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+                    }}}
+                ]
+            }
+        }
+    },
+    "战斗_敌人2": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    257,
+                    1,
+                    242,
+                    90
+                ],
+                "expected": "\\d+"
+            }
+        }
+    },
+    "战斗_敌人2_选中": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {"recognition": {"type": "ColorMatch", "param": {
+                        "roi": [274, 0, 40, 17], "method": 40,
+                        "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+                    }}},
+                    {"recognition": {"type": "ColorMatch", "param": {
+                        "roi": [245, 29, 26, 29], "method": 40,
+                        "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+                    }}}
+                ]
+            }
+        }
+    },
+    "战斗_敌人3": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    499,
+                    0,
+                    242,
+                    89
+                ],
+                "expected": "\\d+"
+            }
+        }
+    },
+    "战斗_敌人3_选中": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {"recognition": {"type": "ColorMatch", "param": {
+                        "roi": [524, 0, 40, 17], "method": 40,
+                        "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+                    }}},
+                    {"recognition": {"type": "ColorMatch", "param": {
+                        "roi": [495, 29, 26, 29], "method": 40,
+                        "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+                    }}}
+                ]
+            }
+        }
+    },
+    "战斗_双排敌人血条": {
+        "doc": "日服「粉骨砕骨」实测，上排比下排右移半格，两排均与单排的血条位置不同。模板只保留血条右端固定边框，避开会因受伤消失的红色血量。占用位置按 HUD 判断，选中另由「战斗_双排敌人1_选中」及同系列节点确认。",
+        "recognition": {"type": "TemplateMatch", "param": {
+            "roi": [175, 21, 529, 126], "template": "battle/敌人血条右端.png", "threshold": 0.82
+        }}
+    },
+    "战斗_双排敌人1_选中": {
+        "doc": "参照「战斗_敌人1_选中」，同时识别职阶框上尖和左尖的亮蓝色描边。双排职阶框更小，使用各位置单独标定的区域。",
+        "recognition": {"type": "And", "param": {"all_of": [
+            {"recognition": {"type": "ColorMatch", "param": {
+                "roi": [31, 100, 23, 14], "method": 40,
+                "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+            }}},
+            {"recognition": {"type": "ColorMatch", "param": {
+                "roi": [4, 120, 17, 22], "method": 40,
+                "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+            }}}
+        ]}}
+    },
+    "战斗_双排敌人2_选中": {
+        "recognition": {"type": "And", "param": {"all_of": [
+            {"recognition": {"type": "ColorMatch", "param": {
+                "roi": [231, 100, 23, 14], "method": 40,
+                "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+            }}},
+            {"recognition": {"type": "ColorMatch", "param": {
+                "roi": [204, 120, 17, 22], "method": 40,
+                "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+            }}}
+        ]}}
+    },
+    "战斗_双排敌人3_选中": {
+        "recognition": {"type": "And", "param": {"all_of": [
+            {"recognition": {"type": "ColorMatch", "param": {
+                "roi": [431, 100, 23, 14], "method": 40,
+                "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+            }}},
+            {"recognition": {"type": "ColorMatch", "param": {
+                "roi": [404, 120, 17, 22], "method": 40,
+                "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+            }}}
+        ]}}
+    },
+    "战斗_双排敌人4_选中": {
+        "recognition": {"type": "And", "param": {"all_of": [
+            {"recognition": {"type": "ColorMatch", "param": {
+                "roi": [131, 1, 23, 14], "method": 40,
+                "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+            }}},
+            {"recognition": {"type": "ColorMatch", "param": {
+                "roi": [104, 21, 17, 22], "method": 40,
+                "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+            }}}
+        ]}}
+    },
+    "战斗_双排敌人5_选中": {
+        "recognition": {"type": "And", "param": {"all_of": [
+            {"recognition": {"type": "ColorMatch", "param": {
+                "roi": [331, 1, 23, 14], "method": 40,
+                "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+            }}},
+            {"recognition": {"type": "ColorMatch", "param": {
+                "roi": [304, 21, 17, 22], "method": 40,
+                "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+            }}}
+        ]}}
+    },
+    "战斗_双排敌人6_选中": {
+        "recognition": {"type": "And", "param": {"all_of": [
+            {"recognition": {"type": "ColorMatch", "param": {
+                "roi": [531, 1, 23, 14], "method": 40,
+                "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+            }}},
+            {"recognition": {"type": "ColorMatch", "param": {
+                "roi": [504, 21, 17, 22], "method": 40,
+                "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 45
+            }}}
+        ]}}
+    },
+    "战斗_双排选择敌人1": {
+        "action": {"type": "Click", "param": {"target": [42, 130, 1, 1]}},
+        "post_delay": 0
+    },
+    "战斗_双排选择敌人2": {
+        "action": {"type": "Click", "param": {"target": [242, 130, 1, 1]}},
+        "post_delay": 0
+    },
+    "战斗_双排选择敌人3": {
+        "action": {"type": "Click", "param": {"target": [442, 130, 1, 1]}},
+        "post_delay": 0
+    },
+    "战斗_双排选择敌人4": {
+        "action": {"type": "Click", "param": {"target": [142, 31, 1, 1]}},
+        "post_delay": 0
+    },
+    "战斗_双排选择敌人5": {
+        "action": {"type": "Click", "param": {"target": [342, 31, 1, 1]}},
+        "post_delay": 0
+    },
+    "战斗_双排选择敌人6": {
+        "action": {"type": "Click", "param": {"target": [542, 31, 1, 1]}},
+        "post_delay": 0
+    },
+    "战斗_奥尔加玛丽职阶": {
+        "recognition": {"type": "TemplateMatch", "param": {
+            "roi": [15, 20, 51, 50], "template": "battle/奥尔加玛丽职阶.png", "threshold": 0.85
+        }}
+    },
+    "战斗_奥尔加玛丽本体": {
+        "recognition": {"type": "TemplateMatch", "param": {
+            "roi": [693, 33, 18, 23], "template": "battle/奥尔加玛丽血条右端.png", "threshold": 0.82
+        }}
+    },
+    "战斗_奥尔加玛丽本体_选中": {
+        "doc": "本体的选中标记在职阶框上尖，左尖易受蓝色背景干扰。",
+        "recognition": {"type": "ColorMatch", "param": {
+            "roi": [28, 1, 26, 16], "method": 40,
+            "lower": [95, 115, 190], "upper": [115, 255, 255], "count": 100
+        }}
+    },
+    "战斗_选择奥尔加玛丽本体": {
+        "action": {"type": "Click", "param": {"target": [327, 45, 1, 1]}},
+        "post_delay": 0
+    },
+    "战斗_奥尔加玛丽角L": {
+        "doc": "日服戴冠战 EX1 地属性实测。按敌方名称，グランホーンL 在画面右侧，グランホーンR 在左侧。分别识别各自血条右端固定边框，选中时血条左端出现蓝色菱形。",
+        "recognition": {"type": "TemplateMatch", "param": {
+            "roi": [723, 134, 18, 23], "template": "battle/奥尔加玛丽血条右端.png", "threshold": 0.82
+        }}
+    },
+    "战斗_奥尔加玛丽角R": {
+        "recognition": {"type": "TemplateMatch", "param": {
+            "roi": [169, 134, 18, 23], "template": "battle/奥尔加玛丽血条右端.png", "threshold": 0.82
+        }}
+    },
+    "战斗_奥尔加玛丽角L_选中": {
+        "recognition": {"type": "ColorMatch", "param": {
+            "roi": [565, 138, 16, 16], "method": 40,
+            "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 170
+        }}
+    },
+    "战斗_奥尔加玛丽角R_选中": {
+        "recognition": {"type": "ColorMatch", "param": {
+            "roi": [11, 138, 16, 16], "method": 40,
+            "lower": [95, 80, 190], "upper": [115, 255, 255], "count": 170
+        }}
+    },
+    "战斗_选择奥尔加玛丽角L": {
+        "action": {"type": "Click", "param": {"target": [654, 146, 1, 1]}},
+        "post_delay": 0
+    },
+    "战斗_选择奥尔加玛丽角R": {
+        "action": {"type": "Click", "param": {"target": [105, 147, 1, 1]}},
+        "post_delay": 0
+    },
+    "战斗_未知弹窗": {},
+    "战斗_胜利": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/下一步.png",
+                "threshold": 0.8
+            }
+        }
+    },
+    "战斗_任务完成": {
+        "doc": "幕间/主线完成最后一战后直接显示整屏“任务完成／获得报酬”，没有“下一步”按钮，只在底部显示触屏提示。2026-11-20国服幕间实拍：底部“请点击游戏界面”OCR 1.000；当时战斗循环只轮询主界面/胜利/失败，持续约130秒后退回原生自动战斗失败。本节点只负责让感知按胜利交回调度，推进动作仍由各任务的结算节点执行。",
+        "recognition": {"type": "OCR", "param": {
+            "roi": [450, 615, 380, 90], "expected": ["请点击游戏界面", "画面をタッチしてください"], "threshold": 0.8
+        }}
+    },
+    "战斗_战后RESULT": {
+        "recognition": {"type": "TemplateMatch", "param": {
+            "template": "battle/bond/战后结果标题.png",
+            "roi": [450, 0, 400, 120], "threshold": 0.8
+        }}
+    },
+    "战斗_战利品弹窗": {
+        "doc": "羁绊检查和胜利判断共用此入口。右下角的下一步首次命中即确认已过羁绊页，无需识别战利品标题。按钮只证明结算阶段，羁绊漏检仍按原规则处理。",
+        "recognition": {"type": "Or", "param": {
+            "any_of": ["战斗_战利品下一步"]
+        }}
+    },
+    "战斗_战利品下一步": {
+        "recognition": {"type": "TemplateMatch", "param": {
+            "template": "battle/下一步.png", "roi": [900, 570, 380, 150], "threshold": 0.8
+        }}
+    },
+    "战斗_经验结算页": {
+        "doc": "匹配经验面板内的黄色双箭头和“获得经验值”或“獲得EXP”，国服用 cn 同名模板。顶部结果标题可能被每日任务通知遮挡。主线-结算界面沿用此处命中框点击继续。",
+        "recognition": {"type": "TemplateMatch", "param": {
+            "template": "battle/bond/战后经验标题.png",
+            "roi": [640, 165, 220, 80], "threshold": 0.9
+        }}
+    },
+    "战斗_选卡场景": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    1135,
+                    656,
+                    128,
+                    51
+                ],
+                "template": "battle/scene_command_selection.png",
+                "green_mask": true
+            }
+        }
+    }
+}

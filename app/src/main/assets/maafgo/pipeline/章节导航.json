@@ -1,0 +1,184 @@
+{
+    "OrdealCall": {
+        "next": [
+            "寻找OrdealCall"
+        ],
+        "recognition": "DirectHit"
+    },
+    "SIN": {
+        "recognition": "DirectHit",
+        "next": [
+            "无主线记录通用导航"
+        ]
+    },
+    "Traum": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "七丘之城": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "下总国": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "亚特兰蒂斯": {
+        "recognition": "DirectHit",
+        "next": [
+            "无主线记录通用导航"
+        ]
+    },
+    "伦敦": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "俄刻阿诺斯": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "冬木": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "卡美洛": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "合众为一": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "塞勒姆": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "奥尔良": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "奥林波斯": {
+        "recognition": "DirectHit",
+        "next": [
+            "无主线记录通用导航"
+        ]
+    },
+    "巴比伦尼亚": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "平安京": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "平面之月": {
+        "recognition": "DirectHit",
+        "next": [
+            "无主线记录通用导航"
+        ]
+    },
+    "新宿": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "由伽刹多罗": {
+        "recognition": "DirectHit",
+        "next": [
+            "无主线记录通用导航"
+        ]
+    },
+    "章节导航": {
+        "next": [
+            "冬木"
+        ],
+        "recognition": "DirectHit"
+    },
+    "纳维米克特兰": {
+        "recognition": "DirectHit",
+        "next": [
+            "无主线记录通用导航"
+        ]
+    },
+    "诸神黄昏": {
+        "recognition": "DirectHit",
+        "next": [
+            "无主线记录通用导航"
+        ]
+    },
+    "阿瓦隆勒菲": {
+        "recognition": "DirectHit",
+        "next": [
+            "无主线记录通用导航"
+        ]
+    },
+    "阿纳斯塔西娅": {
+        "recognition": "DirectHit",
+        "next": [
+            "无主线记录通用导航"
+        ]
+    },
+    "雅戈泰": {
+        "next": [
+            "进入主线记录",
+            "[JumpBack]主线记录导航"
+        ],
+        "recognition": "DirectHit"
+    },
+    "伊底": {
+        "recognition": "DirectHit",
+        "next": [
+            "无主线记录通用导航"
+        ]
+    },
+    "原型肇始": {
+        "recognition": "DirectHit",
+        "next": [
+            "无主线记录通用导航"
+        ]
+    },
+    "梅塔特洛尼俄斯": {
+        "recognition": "DirectHit",
+        "next": [
+            "无主线记录通用导航"
+        ]
+    }
+}

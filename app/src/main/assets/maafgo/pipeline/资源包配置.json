@@ -1,0 +1,11 @@
+{
+    "资源包配置": {
+        "action": {
+            "type": "DoNothing"
+        },
+        "attach": {
+            "resource_package": "base",
+            "loaded_resource_package": "base"
+        }
+    }
+}

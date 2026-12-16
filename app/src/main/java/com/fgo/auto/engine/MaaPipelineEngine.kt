@@ -27,6 +27,19 @@ class MaaPipelineEngine(
 ) {
     private val nodes = linkedMapOf<String, JsonObject>()
     private var loaded = false
+    @Volatile var preferJpTemplates: Boolean = false
+
+    private fun resolveTemplatePath(tpl: String): String {
+        if (preferJpTemplates) {
+            val jpPath = "maafgo/jp/image/$tpl"
+            try {
+                context.assets.open(jpPath).close()
+                return jpPath
+            } catch (_: Throwable) {
+            }
+        }
+        return "maafgo/image/$tpl"
+    }
 
     fun loadAllPipelines() {
         if (loaded) return
@@ -97,7 +110,7 @@ class MaaPipelineEngine(
                 for (tpl in templates) {
                     val rule = TemplateRule(
                         name = name,
-                        template = "maafgo/image/$tpl",
+                        template = resolveTemplatePath(tpl),
                         threshold = threshold,
                         matchMode = "bgr",
                         searchRoi = roiXYXY
@@ -144,7 +157,7 @@ class MaaPipelineEngine(
                 for (tpl in templates) {
                     val rule = TemplateRule(
                         name = name,
-                        template = "maafgo/image/$tpl",
+                        template = resolveTemplatePath(tpl),
                         threshold = threshold,
                         matchMode = "bgr",
                         searchRoi = roiXYXY

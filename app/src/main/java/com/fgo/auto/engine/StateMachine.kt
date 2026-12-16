@@ -68,7 +68,10 @@ class StateMachine(
 
         loopJob = scope.launch(Dispatchers.Default) {
             ocr.init()
-            maaPipeline?.loadAllPipelines()
+            maaPipeline?.let {
+                it.preferJpTemplates = config.loadUserSettings().gamePackage.contains("aniplex")
+                it.loadAllPipelines()
+            }
             try {
                 while (isActive && isRunning) {
                     val settings = config.loadUserSettings()
@@ -144,6 +147,18 @@ class StateMachine(
         }
         if (settings.runMode == RunMode.FRIEND_GACHA) {
             handleFriendGachaStep()
+            return true
+        }
+        if (settings.runMode == RunMode.AUTO_LOGIN) {
+            handleAutoLoginStep()
+            return true
+        }
+        if (settings.runMode == RunMode.GIFT_BOX) {
+            handleGiftBoxStep()
+            return true
+        }
+        if (settings.runMode == RunMode.CE_BOMB) {
+            handleCeBombStep()
             return true
         }
 
@@ -334,6 +349,32 @@ class StateMachine(
         // 3. Fast tap top-right to skip summon animation
         device.tap(1120, 120, jitterPx = 12)
         delay(350)
+    }
+
+    private suspend fun handleAutoLoginStep() {
+        // Tap title / daily login bonus / close notice popup (1280x720)
+        device.tap(640, 560, jitterPx = 15)
+        delay(500)
+        device.tap(1185, 50, jitterPx = 4)
+        delay(500)
+    }
+
+    private suspend fun handleGiftBoxStep() {
+        // Tap "全部领取" / confirm receive in Gift Box (1280x720)
+        device.tap(1120, 150, jitterPx = 6)
+        delay(500)
+        device.tap(840, 560, jitterPx = 6)
+        delay(600)
+    }
+
+    private suspend fun handleCeBombStep() {
+        // Select fodder CE slots -> tap "决定" -> tap "强化" -> confirm (1280x720)
+        device.tap(1120, 640, jitterPx = 6)
+        delay(450)
+        device.tap(840, 560, jitterPx = 6)
+        delay(650)
+        device.tap(640, 360, jitterPx = 10)
+        delay(450)
     }
 
     private suspend fun tapRule(rule: TemplateRule, matchX: Int, matchY: Int) {

@@ -1,0 +1,804 @@
+{
+    "自动强化从者追加技能": {
+        "next": [
+            "追加强化-判断是否在强化界面"
+        ],
+        "on_error": [
+            "追加强化-界面错误"
+        ]
+    },
+    "追加强化-全部完成": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/全部完成.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "StopTask"
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "该从者全部追加技能均已强化完成！"
+        }
+    },
+    "追加强化-判断是否在强化界面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/追加强化界面识别.png"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "处于强化界面，强化开始"
+        },
+        "next": [
+            "[JumpBack]追加强化-技能1",
+            "[JumpBack]追加强化-技能2",
+            "[JumpBack]追加强化-技能3",
+            "[JumpBack]追加强化-技能4",
+            "[JumpBack]追加强化-技能5",
+            "追加强化-完成"
+        ]
+    },
+    "追加强化-回到强化界面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/强化按钮.png",
+                    "从者技能强化/强化按钮2.png",
+                    "从者技能强化/强化等级已满.png",
+                    "从者技能强化/无法强化.png"
+                ]
+            }
+        }
+    },
+    "追加强化-完成": {
+        "focus": {
+            "Node.Recognition.Starting": "强化任务完成"
+        }
+    },
+    "追加强化-技能1": {
+        "max_hit": 1,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    447,
+                    235,
+                    54,
+                    47
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Starting": "开始强化追加技能1"
+        },
+        "next": [
+            "追加强化-识别未解锁时不强化",
+            "追加强化-等级识别1-2",
+            "追加强化-等级识别-满级",
+            "[JumpBack]追加强化-点击强化按钮（通用）",
+            "[JumpBack]追加强化-需要先解放技能",
+            "追加强化-全部完成"
+        ]
+    },
+    "追加强化-技能2": {
+        "max_hit": 1,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    627,
+                    242,
+                    39,
+                    38
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Starting": "开始强化追加技能2"
+        },
+        "next": [
+            "追加强化-识别未解锁时不强化（技能2）",
+            "追加强化-等级识别2-2",
+            "追加强化-等级识别-满级",
+            "[JumpBack]追加强化-点击强化按钮（技能2）",
+            "[JumpBack]追加强化-需要先解放技能（技能2）",
+            "追加强化-全部完成"
+        ]
+    },
+    "追加强化-技能3": {
+        "max_hit": 1,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    803,
+                    241,
+                    45,
+                    37
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Starting": "开始强化追加技能3"
+        },
+        "next": [
+            "追加强化-识别未解锁时不强化（技能3）",
+            "追加强化-等级识别3-2",
+            "追加强化-等级识别-满级",
+            "[JumpBack]追加强化-点击强化按钮（技能3）",
+            "[JumpBack]追加强化-需要先解放技能（技能3）",
+            "追加强化-全部完成"
+        ]
+    },
+    "追加强化-技能4": {
+        "max_hit": 1,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    978,
+                    240,
+                    50,
+                    48
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Starting": "开始强化追加技能4"
+        },
+        "next": [
+            "追加强化-识别未解锁时不强化（技能4）",
+            "追加强化-等级识别4-2",
+            "追加强化-等级识别-满级",
+            "[JumpBack]追加强化-点击强化按钮（技能4）",
+            "[JumpBack]追加强化-需要先解放技能（技能4）",
+            "追加强化-全部完成"
+        ]
+    },
+    "追加强化-技能5": {
+        "max_hit": 1,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    1162,
+                    242,
+                    51,
+                    43
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Starting": "开始强化追加技能5"
+        },
+        "next": [
+            "追加强化-识别未解锁时不强化（技能5）",
+            "追加强化-等级识别5-2",
+            "追加强化-等级识别-满级",
+            "[JumpBack]追加强化-点击强化按钮（技能5）",
+            "[JumpBack]追加强化-需要先解放技能（技能5）",
+            "追加强化-全部完成"
+        ]
+    },
+    "追加强化-断网重连": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "断网重连.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1000
+    },
+    "追加强化-点击强化按钮（技能2）": {
+        "max_hit": 10,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/强化按钮.png",
+                    "从者技能强化/强化按钮2.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1000,
+        "next": [
+            "追加强化-等级识别2-1",
+            "追加强化-确定"
+        ]
+    },
+    "追加强化-点击强化按钮（技能3）": {
+        "max_hit": 10,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/强化按钮.png",
+                    "从者技能强化/强化按钮2.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1000,
+        "next": [
+            "追加强化-等级识别3-1",
+            "追加强化-确定"
+        ]
+    },
+    "追加强化-点击强化按钮（技能4）": {
+        "max_hit": 10,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/强化按钮.png",
+                    "从者技能强化/强化按钮2.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1000,
+        "next": [
+            "追加强化-等级识别4-1",
+            "追加强化-确定"
+        ]
+    },
+    "追加强化-点击强化按钮（技能5）": {
+        "max_hit": 10,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/强化按钮.png",
+                    "从者技能强化/强化按钮2.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1000,
+        "next": [
+            "追加强化-等级识别5-1",
+            "追加强化-确定"
+        ]
+    },
+    "追加强化-点击强化按钮（通用）": {
+        "max_hit": 10,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/强化按钮.png",
+                    "从者技能强化/强化按钮2.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1000,
+        "next": [
+            "追加强化-等级识别1-1",
+            "追加强化-确定"
+        ]
+    },
+    "追加强化-点击空白跳过": {
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    1202,
+                    92,
+                    60,
+                    55
+                ]
+            }
+        }
+    },
+    "追加强化-界面错误": {
+        "action": {
+            "type": "StopTask"
+        },
+        "focus": {
+            "Node.Recognition.Starting": "当前不属于强化界面，请到从者强化界面开始！！"
+        }
+    },
+    "追加强化-确定": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "决定.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 500,
+        "next": [
+            "追加强化-快速点击"
+        ]
+    },
+    "追加强化-快速点击": {
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    1217,
+                    269,
+                    36,
+                    82
+                ]
+            }
+        },
+        "repeat": 3,
+        "repeat_delay": 400,
+        "post_delay": 2000,
+        "next": [
+            "[JumpBack]追加强化-断网重连",
+            "追加强化-回到强化界面",
+            "追加强化-全部完成",
+            "[JumpBack]追加强化-点击空白跳过"
+        ]
+    },
+    "追加强化-等级识别-满级": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/强化等级已满.png",
+                    "从者技能强化/道具不足.png",
+                    "从者技能强化/硬币不足.png"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "等级已满或道具不足，无法强化"
+        }
+    },
+    "追加强化-等级识别1-1": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    535,
+                    254,
+                    69,
+                    65
+                ],
+                "expected": [
+                    "10"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    343,
+                    567,
+                    187,
+                    44
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能1强化完成（保底识别）"
+        }
+    },
+    "追加强化-等级识别1-2": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    453,
+                    293,
+                    75,
+                    21
+                ],
+                "expected": [
+                    "Lv. 10/10",
+                    "10/10"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能1强化完成"
+        }
+    },
+    "追加强化-等级识别2-1": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    535,
+                    254,
+                    69,
+                    65
+                ],
+                "expected": [
+                    "10"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    343,
+                    567,
+                    187,
+                    44
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能2强化完成（保底识别）"
+        }
+    },
+    "追加强化-等级识别2-2": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    646,
+                    292,
+                    58,
+                    22
+                ],
+                "expected": [
+                    "10/10",
+                    "10/10"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能2强化完成"
+        }
+    },
+    "追加强化-等级识别3-1": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    535,
+                    254,
+                    69,
+                    65
+                ],
+                "expected": [
+                    "10"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    343,
+                    567,
+                    187,
+                    44
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能3强化完成（保底识别）"
+        }
+    },
+    "追加强化-等级识别3-2": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    826,
+                    293,
+                    56,
+                    21
+                ],
+                "expected": [
+                    "10/10",
+                    "10/10"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能3强化完成"
+        }
+    },
+    "追加强化-等级识别4-1": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    535,
+                    254,
+                    69,
+                    65
+                ],
+                "expected": [
+                    "10"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    343,
+                    567,
+                    187,
+                    44
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能4强化完成（保底识别）"
+        }
+    },
+    "追加强化-等级识别4-2": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    999,
+                    293,
+                    60,
+                    20
+                ],
+                "expected": [
+                    "Lv. 10/10",
+                    "10/10"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能4强化完成"
+        }
+    },
+    "追加强化-等级识别5-1": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    535,
+                    254,
+                    69,
+                    65
+                ],
+                "expected": [
+                    "10"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    343,
+                    567,
+                    187,
+                    44
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能5强化完成（保底识别）"
+        }
+    },
+    "追加强化-等级识别5-2": {
+        "recognition": {
+            "type": "OCR",
+            "param": {
+                "roi": [
+                    1178,
+                    294,
+                    59,
+                    20
+                ],
+                "expected": [
+                    "10/10",
+                    "10/10"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能5强化完成"
+        }
+    },
+    "追加强化-识别未解锁时不强化": {
+        "enabled": false,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/解放按钮.png"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "技能未解锁，跳过强化"
+        }
+    },
+    "追加强化-识别未解锁时不强化（技能2）": {
+        "enabled": false,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/解放按钮.png"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能2未解锁，跳过强化"
+        }
+    },
+    "追加强化-识别未解锁时不强化（技能3）": {
+        "enabled": false,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/解放按钮.png"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能3未解锁，跳过强化"
+        }
+    },
+    "追加强化-识别未解锁时不强化（技能4）": {
+        "enabled": false,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/解放按钮.png"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能4未解锁，跳过强化"
+        }
+    },
+    "追加强化-识别未解锁时不强化（技能5）": {
+        "enabled": false,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/解放按钮.png"
+                ]
+            }
+        },
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能5未解锁，跳过强化"
+        }
+    },
+    "追加强化-需要先解放技能": {
+        "enabled": true,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/解放按钮.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1000,
+        "focus": {
+            "Node.Recognition.Succeeded": "需要先解放技能"
+        },
+        "next": [
+            "追加强化-确定"
+        ]
+    },
+    "追加强化-需要先解放技能（技能2）": {
+        "enabled": true,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/解放按钮.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1000,
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能2需要先解放"
+        },
+        "next": [
+            "追加强化-确定"
+        ]
+    },
+    "追加强化-需要先解放技能（技能3）": {
+        "enabled": true,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/解放按钮.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1000,
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能3需要先解放"
+        },
+        "next": [
+            "追加强化-确定"
+        ]
+    },
+    "追加强化-需要先解放技能（技能4）": {
+        "enabled": true,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/解放按钮.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1000,
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能4需要先解放"
+        },
+        "next": [
+            "追加强化-确定"
+        ]
+    },
+    "追加强化-需要先解放技能（技能5）": {
+        "enabled": true,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "从者技能强化/解放按钮.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 1000,
+        "focus": {
+            "Node.Recognition.Succeeded": "追加技能5需要先解放"
+        },
+        "next": [
+            "追加强化-确定"
+        ]
+    }
+}

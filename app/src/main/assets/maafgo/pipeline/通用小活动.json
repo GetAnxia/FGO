@@ -1,0 +1,170 @@
+{
+    "通用小活动-开始": {
+        "focus": {
+            "Node.Recognition.Starting": "开始小活动"
+        },
+        "next": [
+            "[JumpBack]通用小活动-判断是否要回主界面",
+            "通用小活动-主界面入口进入"
+        ]
+    },
+    "通用小活动-判断是否要回主界面": {
+        "max_hit": 1,
+        "next": [
+            "主界面判断-main-ui"
+        ]
+    },
+    "通用小活动-主界面入口进入": {
+        "action": {
+            "type": "Custom",
+            "param": {"custom_action": "select_event_entry"}
+        },
+        "on_error": ["通用活动-入口未打开"],
+        "next": [
+            "通用小活动-先下滑到最下面"
+        ]
+    },
+    "通用小活动-先下滑到最下面": {
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [
+                    929,
+                    583,
+                    1,
+                    1
+                ],
+                "end": [
+                    [
+                        929,
+                        100,
+                        1,
+                        1
+                    ]
+                ]
+            }
+        },
+        "repeat": 5,
+        "post_delay": 5000,
+        "next": [
+            "通用小活动-上回挑战卡片",
+            "[JumpBack]通用小活动-不匹配上滑"
+        ]
+    },
+    "通用小活动-上回挑战卡片": {
+        "max_hit": 3,
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "event/卡片上回挑战.png"
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target_offset": [
+                    99,
+                    0,
+                    -1,
+                    -1
+                ]
+            }
+        },
+        "post_delay": 3000,
+        "focus": {
+            "Node.Action.Failed": "<span style=\"color: #FF0000;\">【提示】没有找到有上次执行标签的副本，识别失败！</span>"
+        },
+        "next": [
+            "通用小活动-助战确认",
+            "[JumpBack]全局-战前吃体力",
+            "通用小活动-上回挑战卡片"
+        ]
+    },
+    "通用小活动-不匹配上滑": {
+        "max_hit": 15,
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [
+                    1014,
+                    212,
+                    1,
+                    1
+                ],
+                "end": [
+                    [
+                        1010,
+                        402,
+                        1,
+                        1
+                    ]
+                ],
+                "duration": 1000
+            }
+        }
+    },
+    "通用小活动-助战确认": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": [
+                    "助战选择界面标记.png"
+                ]
+            }
+        }
+    },
+    "通用小活动-按次数上划": {
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [
+                    1014,
+                    212,
+                    1,
+                    1
+                ],
+                "end": [
+                    [
+                        1010,
+                        402,
+                        1,
+                        1
+                    ]
+                ],
+                "duration": 1000
+            }
+        },
+        "repeat": 0,
+        "repeat_delay": 1500,
+        "next": [
+            "通用小活动-点击进副本"
+        ]
+    },
+    "通用小活动-按次数找副本": {
+        "next": [
+            "通用小活动-按次数上划"
+        ]
+    },
+    "通用小活动-点击进副本": {
+        "max_hit": 5,
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    909,
+                    157,
+                    71,
+                    46
+                ]
+            }
+        },
+        "post_delay": 3000,
+        "next": [
+            "通用小活动-助战确认",
+            "[JumpBack]全局-战前吃体力",
+            "通用小活动-点击进副本"
+        ]
+    }
+}

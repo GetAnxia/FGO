@@ -1,0 +1,97 @@
+{
+    "羁绊结算-页面": {
+        "doc": "使用原包img_txt_servantbonds01完整文字，tools/generate_bond_text_templates.py按720p字号放大1.25倍并将背景制成纯绿遮罩；国服cn覆盖同名中文资源。日服普通页真实框架回放0.910。01文字也是升级说明02的前缀，必须限制左上，不能全屏搜索；MAX只在本节点命中后读取。参考羁绊结算-升级展示、test_bond_result_images.py及docs/verification/bond_stop_templates.json。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/bond/img_txt_servantbonds01.png",
+                "roi": [60, 150, 400, 90],
+                "method": 5,
+                "green_mask": true,
+                "threshold": 0.8
+            }
+        }
+    },
+    "羁绊结算-升级展示": {
+        "doc": "只使用原包img_txt_servantbonds02右侧完整羁绊加深文字，按1.25倍字号及纯绿背景遮罩导出，国服cn覆盖同名中文资源。2026-11-07 MaaMCP实测日服龙娘5→6现有弹窗0.8863：以全选及重建第5/10场剩余预算登记下场复核，结算-羁绊升级继续单击后确认经验页。完整动画过渡仍由真实框架截图回放覆盖；旧详情0.888。早期大横幅尚无这段文字，应由羁绊守卫有界等待，不依赖动态顶部标题或卡片LEVEL UP。此节点只确认升级展示，不能判断MAX；延后复核及点击权限见结算-羁绊升级继续。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/bond/img_txt_servantbonds02.png",
+                "roi": [630, 295, 620, 100],
+                "method": 5,
+                "green_mask": true,
+                "threshold": 0.8
+            }
+        }
+    },
+    "羁绊结算-升级到9": {
+        "doc": "仅在右侧说明命中后复用该升级展示帧，按12→13的完整黄色13取框，排除左侧箭头和上方虚线。整框只识别，必须正好为9。",
+        "recognition": {"type": "OCR", "param": {
+            "roi": [1080, 378, 92, 60], "only_rec": true, "expected": ["^9$"], "threshold": 0.8
+        }}
+    },
+    "羁绊结算-任意MAX": {
+        "doc": "所有从者模式仅判断专属羁绊横行任一MAX，不归属编队位置。横向覆盖1280完整画面，避免把无助战六名自有布局误作五栏并漏末列；纵向已由2026-11-01日服实机五栏截图确认，自有模板MaaMCP复核为1.0，其他布局及国服仍待实机校准。必须先确认羁绊结算页，不识别其他页面的MAX。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/bond/羁绊MAX.png",
+                "roi": [0, 487, 1280, 37],
+                "threshold": 0.8
+            }
+        }
+    },
+    "羁绊结算-第1栏MAX": {
+        "doc": "去掉助战后的结算第1栏，不能直接作为编队1号位。五栏ROI已由2026-11-01日服实机截图确认；本场编队6号位在助战4号位排除后对应结算第5栏。指定模式仅放行已校准的五名自有从者布局，MAX匹配必须由羁绊页门控。日服MAX使用自截图，国服仍为BBC临时素材。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/bond/羁绊MAX.png",
+                "roi": [118, 487, 162, 37],
+                "threshold": 0.8
+            }
+        }
+    },
+    "羁绊结算-第2栏MAX": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/bond/羁绊MAX.png",
+                "roi": [341, 487, 162, 37],
+                "threshold": 0.8
+            }
+        }
+    },
+    "羁绊结算-第3栏MAX": {
+        "doc": "2026-11-05日服枪冠位MaaMCP实测0.9981/0.8：初始编队4号位龙娘、2号位助战，故龙娘对应结算第3栏；战斗中3与4号位换人不改变该映射。1和4号位多选及2和4号位含助战多选均正确归属4号位，1和3号位未误触发。可参考原生自动战斗-羁绊停止配置及docs/原生自动战斗羁绊满停止方案.md；本次为已满启动，不代表刚满或升级遮挡时序已验收。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/bond/羁绊MAX.png",
+                "roi": [563, 487, 162, 37],
+                "threshold": 0.8
+            }
+        }
+    },
+    "羁绊结算-第4栏MAX": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/bond/羁绊MAX.png",
+                "roi": [786, 487, 162, 37],
+                "threshold": 0.8
+            }
+        }
+    },
+    "羁绊结算-第5栏MAX": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/bond/羁绊MAX.png",
+                "roi": [1009, 487, 162, 37],
+                "threshold": 0.8
+            }
+        }
+    }
+}

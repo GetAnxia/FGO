@@ -1,0 +1,952 @@
+{
+    "原生战斗-茶壶配置": {
+        "doc": "原生战斗使用。use_teapot为true时使用、false时不使用、skip时不检测；默认不使用，仍检查并关闭已开启的茶壶。不检测直接跳过截图、识别和设置，沿用游戏内状态；检测时无入口则提示后继续。连续作战仅在真实开关校验成功后复用该目标状态，无法使用茶壶的场次不写入确认缓存。",
+        "attach": {
+            "use_teapot": false
+        }
+    },
+    "原生战斗-校验茶壶": {
+        "doc": "由原生会话在御主礼装及编队完成后调用，成功后再采集初始编队并开始战斗。BBC不进入此节点。",
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "ensure_native_teapot"
+            }
+        },
+        "next": [],
+        "on_error": []
+    },
+    "原生战斗-兜底校验茶壶": {
+        "doc": "助战兜底保留茶壶设置校验，随后采集确认页的实际编队并开始战斗。",
+        "action": {
+            "type": "Custom",
+            "param": {
+                "custom_action": "ensure_native_teapot"
+            }
+        },
+        "next": [],
+        "on_error": []
+    },
+    "茶壶-弹窗设为开启": {
+        "next": [
+            "茶壶-弹窗关闭状态并开启"
+        ],
+        "timeout": 3000,
+        "on_error": []
+    },
+    "茶壶-弹窗关闭状态并开启": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/popup_frame.png",
+                                "roi": [
+                                    160,
+                                    75,
+                                    100,
+                                    100
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/popup_teapot_icon.png",
+                                "roi": [
+                                    680,
+                                    365,
+                                    80,
+                                    70
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/toggle_off.png",
+                                "roi": [
+                                    775,
+                                    365,
+                                    80,
+                                    85
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    814,
+                    404,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_delay": 700,
+        "on_error": [],
+        "doc": "无文字弹窗框体、右侧茶壶图标及反状态开关共同命中才点击(814,404)，左侧风暴罐不操作；实机ON/OFF切换后库存22不变。"
+    },
+    "茶壶-弹窗设为关闭": {
+        "next": [
+            "茶壶-弹窗开启状态并关闭"
+        ],
+        "timeout": 3000,
+        "on_error": []
+    },
+    "茶壶-弹窗开启状态并关闭": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/popup_frame.png",
+                                "roi": [
+                                    160,
+                                    75,
+                                    100,
+                                    100
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/popup_teapot_icon.png",
+                                "roi": [
+                                    680,
+                                    365,
+                                    80,
+                                    70
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/toggle_on.png",
+                                "roi": [
+                                    775,
+                                    365,
+                                    80,
+                                    85
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    814,
+                    404,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_delay": 700,
+        "on_error": [],
+        "doc": "无文字弹窗框体、右侧茶壶图标及反状态开关共同命中才点击(814,404)，左侧风暴罐不操作；实机ON/OFF切换后库存22不变。"
+    },
+    "茶壶-关闭弹窗": {
+        "next": [
+            "茶壶-识别并关闭弹窗"
+        ],
+        "timeout": 3000,
+        "on_error": []
+    },
+    "茶壶-识别并关闭弹窗": {
+        "doc": "常规副本的风暴罐与茶壶共用弹窗；操作只触及右侧茶壶开关，再点底部关闭，不能碰左侧风暴罐或背后的开始任务。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/popup_frame.png",
+                                "roi": [
+                                    160,
+                                    75,
+                                    100,
+                                    100
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/popup_teapot_icon.png",
+                                "roi": [
+                                    680,
+                                    365,
+                                    80,
+                                    70
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    640,
+                    564,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_delay": 700,
+        "on_error": []
+    },
+    "茶壶-识别弹窗": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/popup_frame.png",
+                                "roi": [
+                                    160,
+                                    75,
+                                    100,
+                                    100
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/popup_teapot_icon.png",
+                                "roi": [
+                                    680,
+                                    365,
+                                    80,
+                                    70
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "DoNothing"
+        },
+        "next": [],
+        "on_error": [],
+        "doc": "无文字弹窗框体与右侧茶壶图标共同命中，优先于外层读取；兼容不同语言文案，防止将弹窗背后的风暴罐ON当作茶壶状态。"
+    },
+    "茶壶-弹窗已开启": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/popup_frame.png",
+                                "roi": [
+                                    160,
+                                    75,
+                                    100,
+                                    100
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/popup_teapot_icon.png",
+                                "roi": [
+                                    680,
+                                    365,
+                                    80,
+                                    70
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/toggle_on.png",
+                                "roi": [
+                                    775,
+                                    365,
+                                    80,
+                                    85
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "DoNothing"
+        },
+        "next": [],
+        "on_error": []
+    },
+    "茶壶-弹窗已关闭": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/popup_frame.png",
+                                "roi": [
+                                    160,
+                                    75,
+                                    100,
+                                    100
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/popup_teapot_icon.png",
+                                "roi": [
+                                    680,
+                                    365,
+                                    80,
+                                    70
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/toggle_off.png",
+                                "roi": [
+                                    775,
+                                    365,
+                                    80,
+                                    85
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "DoNothing"
+        },
+        "next": [],
+        "on_error": []
+    },
+    "茶壶-识别编队页": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": [
+                                    "battle/开始任务.png",
+                                    "battle/战斗开始.png"
+                                ],
+                                "roi": [
+                                    1040,
+                                    620,
+                                    240,
+                                    100
+                                ],
+                                "threshold": 0.8
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/配置变更.png",
+                                "roi": [
+                                    170,
+                                    630,
+                                    110,
+                                    90
+                                ],
+                                "threshold": 0.8
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/formation_clear.png",
+                                "roi": [
+                                    780,
+                                    94,
+                                    90,
+                                    60
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "DoNothing"
+        },
+        "next": [],
+        "on_error": [],
+        "doc": "开始按钮、配置按钮及未遮挡的卡片头部结构同时命中才是编队页；结构模板不含中日文。弹窗和装备页负例均已验证，参考茶壶-识别弹窗的优先顺序。"
+    },
+    "茶壶-直接已开启": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/bar_teapot_icon.png",
+                                "roi": [
+                                    750,
+                                    640,
+                                    95,
+                                    80
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/bar_toggle_on.png",
+                                "roi": [
+                                    840,
+                                    640,
+                                    95,
+                                    80
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "DoNothing"
+        },
+        "next": [],
+        "on_error": [],
+        "doc": "开关模板来自FGO整包Terminal/btn_boostitem_on/off.png，按68×68显示尺寸缩放后仅取(12,8,44,32)上部，排除倒计时；弹窗toggle_on/off同源。详见docs/茶壶识别资源说明.md。仅紫色茶壶与同栏开关同时出现时读状态；风暴或渐变帧继续观察，不作茶壶结论。2026-11-01国服直接开关实机：中文开/关及info由cn同名图片覆盖，不能沿用日服ON/OFF字样；库存0仍可切换开关，本节点仅验证开关状态。"
+    },
+    "茶壶-直接已关闭": {
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/bar_teapot_icon.png",
+                                "roi": [
+                                    750,
+                                    640,
+                                    95,
+                                    80
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/bar_toggle_off.png",
+                                "roi": [
+                                    840,
+                                    640,
+                                    95,
+                                    80
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "DoNothing"
+        },
+        "next": [],
+        "on_error": [],
+        "doc": "开关模板来自FGO整包Terminal/btn_boostitem_on/off.png，按68×68显示尺寸缩放后仅取(12,8,44,32)上部，排除倒计时；弹窗toggle_on/off同源。详见docs/茶壶识别资源说明.md。仅紫色茶壶与同栏开关同时出现时读状态；风暴或渐变帧继续观察，不作茶壶结论。2026-11-01国服直接开关实机：中文开/关及info由cn同名图片覆盖，不能沿用日服ON/OFF字样；库存0仍可切换开关，本节点仅验证开关状态。"
+    },
+    "茶壶-直接设为开启": {
+        "next": [
+            "茶壶-外层关闭状态请求开启"
+        ],
+        "timeout": 4000,
+        "on_error": []
+    },
+    "茶壶-外层关闭状态请求开启": {
+        "doc": "2026-11-01实测常规与EX2外层info相同，不能猜UI；确认茶壶反状态后仅点一次。业务层按真实弹窗或外层目标状态分流，不能重复点击或误点开始。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "And",
+                            "param": {
+                                "all_of": [
+                                    {
+                                        "recognition": {
+                                            "type": "TemplateMatch",
+                                            "param": {
+                                                "template": [
+                                                    "battle/开始任务.png",
+                                                    "battle/战斗开始.png"
+                                                ],
+                                                "roi": [
+                                                    1040,
+                                                    620,
+                                                    240,
+                                                    100
+                                                ],
+                                                "threshold": 0.8
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "recognition": {
+                                            "type": "TemplateMatch",
+                                            "param": {
+                                                "template": "battle/配置变更.png",
+                                                "roi": [
+                                                    170,
+                                                    630,
+                                                    110,
+                                                    90
+                                                ],
+                                                "threshold": 0.8
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "recognition": {
+                                            "type": "TemplateMatch",
+                                            "param": {
+                                                "template": "battle/teapot/formation_clear.png",
+                                                "roi": [
+                                                    780,
+                                                    94,
+                                                    90,
+                                                    60
+                                                ],
+                                                "threshold": 0.9
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "And",
+                            "param": {
+                                "all_of": [
+                                    {
+                                        "recognition": {
+                                            "type": "TemplateMatch",
+                                            "param": {
+                                                "template": "battle/teapot/bar_teapot_icon.png",
+                                                "roi": [
+                                                    750,
+                                                    640,
+                                                    95,
+                                                    80
+                                                ],
+                                                "threshold": 0.9
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "recognition": {
+                                            "type": "TemplateMatch",
+                                            "param": {
+                                                "template": "battle/teapot/bar_toggle_off.png",
+                                                "roi": [
+                                                    840,
+                                                    640,
+                                                    95,
+                                                    80
+                                                ],
+                                                "threshold": 0.9
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    884,
+                    678,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_delay": 700,
+        "next": [],
+        "on_error": []
+    },
+    "茶壶-直接设为关闭": {
+        "next": [
+            "茶壶-外层开启状态请求关闭"
+        ],
+        "timeout": 4000,
+        "on_error": []
+    },
+    "茶壶-外层开启状态请求关闭": {
+        "doc": "2026-11-01实测常规与EX2外层info相同，不能猜UI；确认茶壶反状态后仅点一次。业务层按真实弹窗或外层目标状态分流，不能重复点击或误点开始。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    {
+                        "recognition": {
+                            "type": "And",
+                            "param": {
+                                "all_of": [
+                                    {
+                                        "recognition": {
+                                            "type": "TemplateMatch",
+                                            "param": {
+                                                "template": [
+                                                    "battle/开始任务.png",
+                                                    "battle/战斗开始.png"
+                                                ],
+                                                "roi": [
+                                                    1040,
+                                                    620,
+                                                    240,
+                                                    100
+                                                ],
+                                                "threshold": 0.8
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "recognition": {
+                                            "type": "TemplateMatch",
+                                            "param": {
+                                                "template": "battle/配置变更.png",
+                                                "roi": [
+                                                    170,
+                                                    630,
+                                                    110,
+                                                    90
+                                                ],
+                                                "threshold": 0.8
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "recognition": {
+                                            "type": "TemplateMatch",
+                                            "param": {
+                                                "template": "battle/teapot/formation_clear.png",
+                                                "roi": [
+                                                    780,
+                                                    94,
+                                                    90,
+                                                    60
+                                                ],
+                                                "threshold": 0.9
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "And",
+                            "param": {
+                                "all_of": [
+                                    {
+                                        "recognition": {
+                                            "type": "TemplateMatch",
+                                            "param": {
+                                                "template": "battle/teapot/bar_teapot_icon.png",
+                                                "roi": [
+                                                    750,
+                                                    640,
+                                                    95,
+                                                    80
+                                                ],
+                                                "threshold": 0.9
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "recognition": {
+                                            "type": "TemplateMatch",
+                                            "param": {
+                                                "template": "battle/teapot/bar_toggle_on.png",
+                                                "roi": [
+                                                    840,
+                                                    640,
+                                                    95,
+                                                    80
+                                                ],
+                                                "threshold": 0.9
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    884,
+                    678,
+                    1,
+                    1
+                ]
+            }
+        },
+        "post_delay": 700,
+        "next": [],
+        "on_error": []
+    },
+    "茶壶-识别无自动道具栏": {
+        "doc": "公共原生茶壶检查使用，不依赖特定任务或导入方案，仍须处于编队确认页。已通关等无报酬关卡可能保留两个info按钮，却没有整段自动使用文字、道具和开关；要求无遮挡编队、双info布局锚及完整空栏同时命中，不能凭info或LIMITED单独放行。模板沿用trial_empty_auto_items.png以保留最初实拍来源，适用范围由同一底栏布局决定；未知布局不降低阈值。原popup、茶壶ON/OFF、冲突和风暴罐优先；本节点成立仍须在最多8轮观察内取得连续3轮absent才提示本关无法使用并无输入继续。2026-11-07日服实拍np50_battle_run_after及np50_search_2为正例，真实道具栏/渐变/弹窗/编辑/助战/活动为负例；国服该空栏画面尚无实机验收。",
+        "recognition": {
+            "type": "And",
+            "param": {
+                "all_of": [
+                    "茶壶-识别编队页",
+                    "茶壶-识别交替过渡",
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/trial_empty_auto_items.png",
+                                "roi": [750, 640, 185, 77],
+                                "threshold": 0.95
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {"type": "DoNothing"},
+        "next": [],
+        "on_error": []
+    },
+    "茶壶-识别交替过渡": {
+        "doc": "仅供已确认未遮挡编队、茶壶两个状态与风暴罐均未命中时调用；固定info结构仍可证明交替入口正在过渡。entry_icons使用整包原图生成的绿幕模板，只匹配圆形图标内部，排除主线进度引起的背景色变化。此帧不能独立决定茶壶状态，也不计入无栏确认；继续有限轮次观察，茶壶及开关状态一次明确联合命中即可通过。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/teapot/entry_icons.png",
+                "green_mask": true,
+                "roi": [665, 645, 100, 70],
+                "threshold": 0.9
+            }
+        },
+        "action": {"type": "DoNothing"},
+        "next": [],
+        "on_error": []
+    },
+    "茶壶-识别风暴罐": {
+        "doc": "仅在已确认未遮挡编队且读不到茶壶状态时使用。明确风暴罐帧不代表茶壶开关状态，也不计入无栏确认；继续有限轮次观察，等待茶壶及开关状态明确联合命中。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/teapot/bar_storm_icon.png",
+                "roi": [750, 640, 95, 80],
+                "threshold": 0.9
+            }
+        },
+        "action": {"type": "DoNothing"},
+        "next": [],
+        "on_error": []
+    },
+    "茶壶-识别任意入口": {
+        "recognition": {
+            "type": "Or",
+            "param": {
+                "any_of": [
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/entry_icons.png",
+                                "green_mask": true,
+                                "roi": [
+                                    665,
+                                    645,
+                                    100,
+                                    70
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/bar_teapot_icon.png",
+                                "roi": [
+                                    750,
+                                    640,
+                                    95,
+                                    80
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    },
+                    {
+                        "recognition": {
+                            "type": "TemplateMatch",
+                            "param": {
+                                "template": "battle/teapot/bar_storm_icon.png",
+                                "roi": [
+                                    750,
+                                    640,
+                                    95,
+                                    80
+                                ],
+                                "threshold": 0.9
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "action": {
+            "type": "DoNothing"
+        },
+        "next": [],
+        "on_error": [],
+        "doc": "任一风暴罐、茶壶或info出现都不算缺入口；连续观察覆盖闪烁周期，连续3轮明确无入口（最多观察8轮）才提示后继续。"
+    },
+    "茶壶-等待观察": {
+        "doc": "用单像素全色域匹配要求框架成功获取本轮截图，避免 DirectHit 在截图失败时仍放行旧缓存。此处只检查截图可用性，茶壶状态由脚本在同一帧上联合识别。最多观察8轮，每轮等待700ms，无入口需连续3轮确认。",
+        "recognition": {
+            "type": "ColorMatch",
+            "param": {
+                "roi": [0, 0, 1, 1],
+                "method": 4,
+                "lower": [0, 0, 0],
+                "upper": [255, 255, 255],
+                "count": 1
+            }
+        },
+        "timeout": 1000,
+        "action": {
+            "type": "DoNothing"
+        },
+        "post_delay": 700,
+        "next": [],
+        "on_error": []
+    },
+    "茶壶-用户提示": {
+        "action": {
+            "type": "DoNothing"
+        },
+        "next": [],
+        "on_error": []
+    }
+}

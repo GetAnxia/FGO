@@ -1,0 +1,95 @@
+{
+    "Ordeal二次点击": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    656,
+                    82,
+                    574,
+                    489
+                ],
+                "template": "ordealcall/平面之月.png"
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "地图坐标导航"
+        ]
+    },
+    "无主线滑动": {
+        "action": {
+            "type": "Swipe",
+            "param": {
+                "begin": [
+                    1208,
+                    550,
+                    1,
+                    1
+                ],
+                "end": [
+                    [
+                        1206,
+                        242,
+                        1,
+                        1
+                    ]
+                ],
+                "duration": [
+                    1000
+                ]
+            }
+        },
+        "next": [
+            "无主线滑动等待"
+        ]
+    },
+    "无主线滑动等待": {},
+    "无主线记录": {
+        "next": [
+            "无主线记录通用识别",
+            "点击主线记录2.0",
+            "[JumpBack]无主线滑动"
+        ]
+    },
+    "无主线记录通用导航": {
+        "next": [
+            "[JumpBack]需要回归主界面",
+            "无主线记录"
+        ]
+    },
+    "无主线记录通用识别": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    656,
+                    114,
+                    569,
+                    490
+                ],
+                "template": "CitLostbelt/阿纳斯塔西娅.png"
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_wait_freezes": 1000,
+        "next": [
+            "无主线识别通过"
+        ]
+    },
+    "无主线识别通过": {
+        "next": [
+            "地图坐标导航"
+        ]
+    },
+    "需要回归主界面": {
+        "max_hit": 1,
+        "next": [
+            "回主界面"
+        ]
+    }
+}

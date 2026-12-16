@@ -1,0 +1,233 @@
+{
+    "BBC执行失败回到主界面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    3,
+                    2,
+                    183,
+                    86
+                ],
+                "template": "通用-关闭-管理室-通知.png",
+                "green_mask": true,
+                "method": 3
+            }
+        },
+        "next": [
+            "战斗完成-回主界面"
+        ]
+    },
+    "作战成功": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/下一步.png",
+                "threshold": 0.8
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "好友申请界面",
+            "关闭连续出击",
+            "[JumpBack]跳过剧情-强制选项",
+            "[JumpBack]跳过剧情-灰色继续",
+            "跳过剧情-点击跳过",
+            "战斗结束-主界面"
+        ]
+    },
+    "关闭连续出击": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "close_botton.png",
+                "threshold": 0.8
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "战斗完成-回主界面"
+        ]
+    },
+    "可能已经结束战斗": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    4,
+                    499,
+                    620,
+                    219
+                ],
+                "template": "task.png",
+                "green_mask": true
+            }
+        },
+        "next": [
+            "战斗完成-回主界面"
+        ]
+    },
+    "失败2": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/撤退决定.png",
+                "threshold": 0.8
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "撤退"
+        ]
+    },
+    "好友申请界面": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    125,
+                    521,
+                    399,
+                    187
+                ],
+                "template": "battle/关闭好友申请.png",
+                "threshold": 0.8
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "关闭连续出击",
+            "战斗完成-回主界面"
+        ]
+    },
+    "完成": {
+        "action": {
+            "type": "Click",
+            "param": {
+                "target": [
+                    453,
+                    575,
+                    1,
+                    1
+                ]
+            }
+        }
+    },
+    "战斗失败": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/撤退.png",
+                "threshold": 0.8
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "失败2"
+        ]
+    },
+    "战斗结束-主界面": {
+        "doc": "菜单模板包含绿幕，须开启遮罩；参考自动推主线.json的主线-地图菜单。2026-10-29国服日志截图离线回放：关闭遮罩约0.398，开启后0.965。出卡后剧情直接返回地图/列表时，runtime仍要求本节点与可能已经结束战斗_不回主界面同时命中并稳定3秒才交回调度，不因跳过剧情本身判定战斗结束。",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    1060,
+                    560,
+                    208,
+                    155
+                ],
+                "template": "菜单.png",
+                "green_mask": true
+            }
+        },
+        "next": [
+            "战斗完成-回主界面"
+        ]
+    },
+    "战斗结束关闭": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "close_botton.png",
+                "threshold": 0.8
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "战斗完成-回主界面"
+        ]
+    },
+    "撤退": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "close_botton.png"
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "next": [
+            "战斗完成-回主界面"
+        ]
+    },
+    "结束战斗": {
+        "next": [
+            "作战成功",
+            "好友申请界面",
+            "战斗失败",
+            "失败2",
+            "撤退",
+            "战斗结束-主界面",
+            "战斗结束关闭",
+            "可能已经结束战斗",
+            "BBC执行失败回到主界面",
+            "[JumpBack]完成",
+            "关闭连续出击"
+        ]
+    },
+    "连续出击_继续": {
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "template": "battle/连续出击_继续.png",
+                "threshold": 0.8,
+                "roi": [
+                    711,
+                    554,
+                    254,
+                    58
+                ]
+            }
+        },
+        "action": {
+            "type": "Click"
+        },
+        "post_delay": 2000,
+        "next": [
+            "[JumpBack]全局-战前吃体力",
+            "全局空节点"
+        ]
+    },
+    "战斗完成-回主界面": {
+        "focus": {
+            "Node.Recognition.Starting": "战斗完成，返回主界面"
+        },
+        "next": [
+            "回主界面"
+        ]
+    }
+}

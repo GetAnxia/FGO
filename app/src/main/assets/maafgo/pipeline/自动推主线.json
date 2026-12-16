@@ -1,0 +1,318 @@
+{
+  "自动推主线调度": {
+    "doc": "从主线地图、副本列表或编队界面启动；编队页复用进本-队伍确认识别，先完成当前关卡并计入推进上限，再返回地图寻找NEXT。外层独立循环，不进入通用战斗调度。助战交接复用 进本流程.json 的 助战action / Chaldea助战action，以清空 next / on_error 的单节点 run_task 完成识别与动作，保留有效 reco_id 并避免提前进入通用进本；不要拆成 run_recognition + run_action，Python Custom Action 入口会拒绝 reco_id=0。2026-10-04 日服 MaaMCP 实测自定义助战可进入编队，再由主线调度检查编制限制。主线中断已输出具体原因，失败时直接终止并保留现场，不进入全局未知异常恢复。",
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "auto_main_story"
+      }
+    },
+    "on_error": []
+  },
+  "主线-配置": {
+    "attach": {
+      "server": "cn",
+      "quest_limit": 10,
+      "battle_mode": "native",
+      "auto_handle_restrictions": true,
+      "use_spirit_stone": false,
+      "retry_without_spirit_stone": false,
+      "defeat_retry_limit": 3,
+      "transition_timeout": 120
+    }
+  },
+  "主线-结果提示": {},
+  "主线-御主资料返回": {
+    "doc": "点击地图节点后优先于副本列表检查，避免资料页经验条NEXT与左上关闭被误判为列表。右上标题OCR与左上关闭模板共同命中后，仅点击左上关闭；随后确认地图并复用巡-找到目标-设为中心。2026-11-16 MaaMCP实测国服御主资料OCR为0.999965、关闭模板0.983548，日服マスタープロフィールOCR为0.999545、关闭模板0.985829。日服活动地图实测：点击左下NEXT(144,540)误入资料，自动返回，以NEXT标记框(90,401,108,67)起拖居中，再按新点击点(665,440)打开列表并识别列表NEXT；没有点击列表关卡。返回地图淡入阶段可能先命中菜单和控件，必须在有界等待内同时找到目标才拖动，不能因首次NEXT未命中立即停止。国服只验收资料页识别，完整恢复链仅此日服现场实测。",
+    "recognition": {
+      "type": "And",
+      "param": {
+        "all_of": [
+          {
+            "sub_name": "base/自动推主线/主线-御主资料返回/OCR1",
+            "recognition": {
+              "type": "OCR",
+              "param": {
+                "roi": [500, 0, 780, 95],
+                "expected": ["マスタープロフィール", "御主资料"],
+                "threshold": 0.8
+              }
+            }
+          },
+          {
+            "recognition": {
+              "type": "TemplateMatch",
+              "param": {
+                "template": "后退按钮.png",
+                "roi": [0, 0, 230, 100],
+                "threshold": 0.8
+              }
+            }
+          }
+        ],
+        "box_index": 1
+      }
+    },
+    "action": {"type": "Click"}
+  },
+  "主线-地图NEXT标记": {
+    "doc": "仅用于资料页误触恢复的地图居中：返回NEXT标记框作为滑动起点，不能使用箭头下方的点击点（该处可能被御主头像覆盖）。地图已确认后调用，拖动动作复用巡-找到目标-设为中心；拖动后须重新截图识别主线-地图NEXT再点击。",
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "main_story_next",
+        "custom_recognition_param": {"panel": false, "marker_only": true}
+      }
+    }
+  },
+  "主线-副本列表信息": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "副本打开标记-感叹号.png",
+        "threshold": 0.8,
+        "green_mask": true,
+        "roi": [
+          1115,
+          70,
+          165,
+          550
+        ]
+      }
+    },
+    "doc": "通用列表信息 i 图标。2026-09-26 国服东之村主线列表没有该图标，不能仅依赖本节点；须结合 主线-列表后退、主线-列表NEXT，空列表再结合地图底栏。"
+  },
+  "主线-列表后退": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "后退按钮.png",
+        "threshold": 0.8,
+        "roi": [
+          0,
+          0,
+          230,
+          100
+        ]
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "doc": "限定左上角的关闭/后退按钮。国服东之村主线列表实测 0.9841；地图上的管理室不会命中。与 NEXT 或地图底栏组合判断列表，不能单用后退。"
+  },
+  "主线-地图菜单": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": [
+          "菜单.png",
+          "菜单2.png"
+        ],
+        "threshold": 0.8,
+        "green_mask": true,
+        "roi": [
+          1080,
+          580,
+          200,
+          140
+        ]
+      }
+    },
+    "doc": "与 主线-地图控件 组合确认地图，不能单用菜单。2026-09-26 国服卡美洛东之村实测 菜单2.png 0.9988；参考 地图轮巡.json 的 巡-能看到菜单。"
+  },
+  "主线-地图控件": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "map/UI隐藏.png",
+        "threshold": 0.8,
+        "roi": [
+          1000,
+          600,
+          100,
+          100
+        ]
+      }
+    },
+    "doc": "复用 地图坐标导航.json 的 UI隐藏 模板，仅读取、不点击。2026-09-26 国服卡美洛东之村实测 0.9749；需先排除 主线-副本列表信息。"
+  },
+  "主线-助战界面": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": [
+          "助战选择界面标记.png",
+          "support/助战编入确认.png",
+          "support/助战NPC.png"
+        ],
+        "threshold": 0.8,
+        "green_mask": true
+      }
+    }
+  },
+  "主线-编制限制": {
+    "doc": "开启自动处理编队限制时才检测限制标题。命中后标记本关受限，由主线限制-关闭提示处理关闭，再轮询来源选择、自动编成及卡位限制。受限关以游戏编队为准并使用默认战斗。",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [520, 65, 240, 70],
+        "expected": ["编成限制", "编制限制", "^(?:助战编制条件|编[制成]条件)$", "編成制限"],
+        "threshold": 0.8
+      }
+    }
+  },
+  "主线-编队弹窗关闭保底": {
+    "doc": "进编队阶段的未知提示保底。只识别弹窗底部完整的‘关闭’或‘閉じる’，命中后由外层决定是否点击。主线、幕间和强化关闭自动处理编队限制时仅用此节点确认有弹窗，保留给用户处理。结算阶段不使用。",
+    "recognition": {
+      "type": "OCR",
+      "param": {
+        "roi": [490, 520, 300, 120],
+        "expected": ["^关闭$", "^閉じる$"],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "post_delay": 500
+  },
+  "主线-纯剧情任务开始": {
+    "doc": "无战斗关卡的剧情开始确认框，复用 进本流程.json 的 进本-点击任务开始 的识别后点击方式。2026-10-14 日服现场旧 dungeon_enter.png 仅约 0.368，使用 base/image/main_story/story_start.png 的日服按钮裁图，MaaMCP 实测 1.000 并进入剧情；国服仍由 cn 同路径图片覆盖。限定右下确认按钮区域，命中后只点击本按钮，随后由 enter 复核剧情跳过与返回；不能仅凭关闭弹窗计为通关。",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "main_story/story_start.png",
+        "roi": [700, 520, 300, 90],
+        "threshold": 0.85
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "post_delay": 1000
+  },
+  "主线-结算界面": {
+    "doc": "经验页允许点击画面继续，以“战斗_经验结算页”的标题框作为点击位置；命中原有“下一步”模板则点击按钮。",
+    "recognition": {
+      "type": "Or",
+      "param": {
+        "any_of": [
+          "战斗_经验结算页",
+          {"recognition": {"type": "TemplateMatch", "param": {
+            "template": "battle/scene_postbattle.png",
+            "threshold": 0.8
+          }}}
+        ]
+      }
+    },
+    "action": {
+      "type": "Click"
+    }
+  },
+  "主线-地图NEXT": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "main_story_next",
+        "custom_recognition_param": {
+          "panel": false
+        }
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "doc": "主线-地图菜单 与 主线-地图控件 确认后调用。2026-09-26 国服卡美洛东之村实测差异 0.0367（越低越好），scale=1；返回框是箭头下方点击点，不是标记本身。点击后由 open_panel 复核列表。"
+  },
+  "主线-列表NEXT": {
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "main_story_next",
+        "custom_recognition_param": {
+          "panel": true
+        }
+      }
+    },
+    "action": {
+      "type": "Click"
+    },
+    "doc": "先判列表再调用；国服东之村第6节实测差异 0.0317，点击点约(698,196)，成功到达助战。当前画面可能同时看见背景地图 NEXT，故必须限定右侧列表 ROI。重试前须重新截图并复核 主线-助战界面、进本-队伍确认 等进本状态，慢识别后的旧框不能直接补点。2026-10-29 日服 MaaMCP 在已通关活动列表进入助战时注入旧列表帧及慢识别，确认重拍后命中助战并停止补点；该测试未覆盖主线 NEXT 查找。"
+  },
+  "主线-列表向上查找": {
+    "action": {
+      "type": "Swipe",
+      "param": {
+        "begin": [
+          995,
+          190,
+          1,
+          1
+        ],
+        "end": [
+          995,
+          535,
+          1,
+          1
+        ],
+        "duration": 500
+      }
+    }
+  },
+  "主线-列表向下查找": {
+    "action": {
+      "type": "Swipe",
+      "param": {
+        "begin": [
+          995,
+          535,
+          1,
+          1
+        ],
+        "end": [
+          995,
+          190,
+          1,
+          1
+        ],
+        "duration": 500
+      }
+    }
+  },
+  "主线-地图任务图标": {
+    "doc": "复用 原生自动战斗调度.json 的 task.png 及左下 ROI；仅用于 后退+菜单+任务图标 且无地图控件 的空列表复核，不能单独判定列表。",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "task.png",
+        "roi": [
+          4,
+          499,
+          620,
+          219
+        ],
+        "green_mask": true,
+        "threshold": 0.8
+      }
+    }
+  },
+  "主线-任务完成报酬": {
+    "doc": "整屏任务完成报酬页的共用推进动作。base保留报酬界面.png背景回退；国服cn/pipeline/自动推主线资源.json识别‘请点击游戏界面’，日服jp同名配置识别‘画面をタッチしてください’。仅命中后点击底部提示，随后重新确认地图或列表；参考原生自动战斗调度.json的结算推进，但本流程不盲点。",
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": "报酬界面.png",
+        "roi": [350, 280, 350, 220],
+        "threshold": 0.82
+      }
+    },
+    "action": {
+      "type": "Click",
+      "param": {
+        "target": [640, 648, 1, 1]
+      }
+    },
+    "post_delay": 800
+  }
+}

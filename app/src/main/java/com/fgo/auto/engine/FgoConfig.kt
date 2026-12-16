@@ -17,7 +17,10 @@ enum class RunMode(val label: String, val desc: String) {
     ADVANCED_QUEST("进阶关卡专清", "跳过已获取奖励，当前页无目标时下滑查找"),
     ORT_TOTAL_WAR("ORT 总体战", "独立单骑模式（支持一阶段/二阶段飞碟形态）"),
     LOTTERY_BOX("无限池自动抽箱", "自动连点十连/百连抽箱并重置奖池"),
-    FRIEND_GACHA("友情池自动连抽", "自动友情召唤、跳过动画并连续召唤")
+    FRIEND_GACHA("友情池自动连抽", "自动友情召唤、跳过动画并连续召唤"),
+    AUTO_LOGIN("自动登录领奖励", "自动点击标题、跳过登录奖励与公告弹窗"),
+    GIFT_BOX("自动整理礼物盒", "自动打开并领取礼物盒中的道具与种火"),
+    CE_BOMB("自动搓礼装丸子", "自动选择低星礼装进行强化合成丸子")
 }
 
 enum class DefeatAction(val label: String) {
