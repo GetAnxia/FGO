@@ -227,6 +227,19 @@ def image_preview(task_name: str = Query(default=""), json_relpath: str = Query(
     return FileResponse(str(p))
 
 
+@app.post("/tool/annotator/api/rules/image/delete")
+def delete_rule_image(body: Dict[str, Any]):
+    task_name = str(body.get("task_name", "")).strip()
+    json_relpath = str(body.get("json_relpath", "")).strip()
+    image_name = str(body.get("image_name", "")).strip()
+    if image_name:
+        base_dir = (TASKS_DIR / task_name / json_relpath).parent
+        for cand in (base_dir / image_name, TASKS_DIR / task_name / "res" / image_name):
+            if cand.exists() and cand.is_file():
+                cand.unlink()
+    return {"code": "ok", "image_name": image_name}
+
+
 @app.post("/tool/annotator/api/images/upload")
 async def upload_images(session_id: str = Form(...), files: List[UploadFile] = File(...)):
     s = _get_session(session_id)
