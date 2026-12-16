@@ -282,6 +282,52 @@ class StateMachine(
         if (settings.runMode == RunMode.FREE_QUEST) {
             return exploreHandler.handleFreeQuestExplore(frame)
         }
+        if (settings.runMode in setOf(RunMode.INTERLUDE, RunMode.STRENGTHENING, RunMode.ADVANCED_QUEST)) {
+            return handleChaldeaGateNavigation(frame, settings.runMode)
+        }
+        return false
+    }
+
+    /**
+     * Navigates from Home -> Chaldea Gate -> Interlude / Strengthening / Advanced Quest (1280x720).
+     */
+    private suspend fun handleChaldeaGateNavigation(frame: Mat, mode: RunMode): Boolean {
+        // 1. Check if on Home screen via MaaFgo native main_ui.png or interlude_gate template
+        val gateRule = config.getRuleByName("interlude_gate")
+        val onHome = (gateRule != null && matcher.matchRule(frame, gateRule).matched) ||
+            matcher.matchRule(
+                frame,
+                TemplateRule("main_ui", "maafgo/image/main_ui.png", 0.78, "bgr")
+            ).matched
+
+        if (onHome) {
+            LogBus.i("主界面导航：点击「迦勒底之门」进入${mode.label}")
+            device.tap(880, 175, jitterPx = 10)
+            delay(1200)
+            return true
+        }
+
+        // 2. Inside Chaldea Gate: match interlude_entry or tap the corresponding banner
+        val entryRule = config.getRuleByName("interlude_entry")
+        if (entryRule != null && matcher.matchRule(frame, entryRule).matched) {
+            when (mode) {
+                RunMode.INTERLUDE -> {
+                    LogBus.i("迦勒底之门：点击进入「幕间物语」")
+                    device.tap(880, 210, jitterPx = 10)
+                }
+                RunMode.STRENGTHENING -> {
+                    LogBus.i("迦勒底之门：点击进入「强化任务」")
+                    device.tap(880, 345, jitterPx = 10)
+                }
+                RunMode.ADVANCED_QUEST -> {
+                    LogBus.i("迦勒底之门：点击进入「进阶关卡」")
+                    device.tap(880, 480, jitterPx = 10)
+                }
+                else -> {}
+            }
+            delay(1200)
+            return true
+        }
         return false
     }
 
