@@ -23,9 +23,11 @@ import kotlin.system.exitProcess
  * so VirtualDeviceManager / DisplayManager accept calls from Shizuku UID 2000.
  */
 private class ShellContext : ContextWrapper(null) {
+    override fun getApplicationContext(): Context = this
     override fun getPackageName(): String = "com.android.shell"
     override fun getOpPackageName(): String = "com.android.shell"
     override fun getAttributionTag(): String? = null
+    override fun getMainExecutor(): Executor = Executor { it.run() }
     override fun getAttributionSource(): AttributionSource {
         return if (Build.VERSION.SDK_INT >= 31) {
             AttributionSource.Builder(Process.myUid())
