@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="16dp">
+    android:padding="14dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -13,21 +13,21 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="FGO Auto (1280×720 · Shizuku)"
-            android:textSize="22sp"
+            android:textSize="21sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvShizukuStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:text="Shizuku 状态: 检测中..."
-            android:textSize="14sp" />
+            android:textSize="13sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
             <Button
@@ -46,44 +46,176 @@
                 android:text="启动悬浮窗" />
         </LinearLayout>
 
+        <!-- 任务模式 -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="运行模式"
+            android:layout_marginTop="14dp"
+            android:text="一、任务模式与次数"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
-        <RadioGroup
-            android:id="@+id/rgRunMode"
+        <Spinner
+            android:id="@+id/spRunMode"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="4dp" />
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <RadioButton
-                android:id="@+id/rbInfiniteFarm"
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="周回无限刷" />
+                android:text="目标刷本次数（0=无限）：" />
 
-            <RadioButton
-                android:id="@+id/rbFreeQuest"
-                android:layout_width="wrap_content"
+            <EditText
+                android:id="@+id/etMaxRuns"
+                android:layout_width="80dp"
                 android:layout_height="wrap_content"
-                android:text="自由关卡" />
+                android:inputType="number"
+                android:text="0" />
+        </LinearLayout>
 
-            <RadioButton
-                android:id="@+id/rbMainStory"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="主线推进" />
-        </RadioGroup>
+        <CheckBox
+            android:id="@+id/cbStorySkip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:text="主线/幕间剧情自动跳过" />
 
+        <!-- 助战策略 -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="战斗与体力设置"
+            android:text="二、助战筛选设置"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="优先助战职阶：" />
+
+            <Spinner
+                android:id="@+id/spSupportClass"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <CheckBox
+            android:id="@+id/cbSupportRefresh"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:text="未找到时自动滚动/刷新助战列表" />
+
+        <CheckBox
+            android:id="@+id/cbAutoFriendReq"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="false"
+            android:text="结算时自动发送好友申请" />
+
+        <!-- 体力与苹果 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="三、体力补充（苹果消耗顺序：铜→银→金）"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <CheckBox
+            android:id="@+id/cbRefill"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:text="开启自动体力补充" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/cbCopperApple"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:checked="true"
+                android:text="赤铜" />
+
+            <CheckBox
+                android:id="@+id/cbBronzeApple"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:checked="true"
+                android:text="青铜" />
+
+            <CheckBox
+                android:id="@+id/cbSilverApple"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:checked="true"
+                android:text="白银" />
+
+            <CheckBox
+                android:id="@+id/cbGoldApple"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:checked="true"
+                android:text="黄金" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/cbSaintQuartz"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="false"
+                android:text="允许圣晶石" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="上限：" />
+
+            <EditText
+                android:id="@+id/etMaxRefills"
+                android:layout_width="70dp"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:text="20" />
+        </LinearLayout>
+
+        <!-- 战斗与战败 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="四、战斗与战败策略"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <CheckBox
@@ -91,55 +223,157 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:checked="true"
-            android:text="自动释放前排技能" />
+            android:text="自动释放前排从者技能" />
 
         <CheckBox
             android:id="@+id/cbUseNp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:checked="true"
-            android:text="优先释放就绪宝具" />
+            android:text="优先释放就绪宝具（支持多宝具连发）" />
 
         <CheckBox
             android:id="@+id/cbSameColor"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:checked="true"
-            android:text="优先同色指令卡连携" />
+            android:text="优先同色指令卡连携（红/蓝/绿 Chain）" />
 
-        <CheckBox
-            android:id="@+id/cbRefill"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="体力不足自动吃苹果（赤铜→青铜→白银→黄金）" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <CheckBox
-            android:id="@+id/cbStorySkip"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="战败处理策略：" />
+
+            <Spinner
+                android:id="@+id/spDefeatAction"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <!-- 掉落停止 -->
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="主线剧情自动跳过" />
+            android:layout_marginTop="12dp"
+            android:text="五、结算掉落素材停止"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <CheckBox
+            android:id="@+id/cbDropStop"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:checked="false"
+            android:text="启用指定素材掉落达标自动停止" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Spinner
+                android:id="@+id/spDropMaterial"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="目标数：" />
+
+            <EditText
+                android:id="@+id/etDropCount"
+                android:layout_width="64dp"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:text="10" />
+        </LinearLayout>
+
+        <!-- 安全与性能 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="六、安全暂停与识别速度"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="未知画面暂停(秒)：" />
+
+            <EditText
+                android:id="@+id/etUnknownPause"
+                android:layout_width="64dp"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:text="25" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:text="轮询(ms)：" />
+
+            <EditText
+                android:id="@+id/etPollMs"
+                android:layout_width="70dp"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:text="350" />
+        </LinearLayout>
 
         <Button
             android:id="@+id/btnSaveSettings"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="保存配置" />
+            android:layout_marginTop="10dp"
+            android:text="保存全部配置" />
 
-        <TextView
+        <!-- 日志 -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="实时运行日志"
-            android:textStyle="bold" />
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="实时运行日志"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnClearLogs"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="清空" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvLogs"
             android:layout_width="match_parent"
             android:layout_height="220dp"
-            android:layout_marginTop="6dp"
             android:background="#1E1E1E"
             android:fontFamily="monospace"
             android:padding="8dp"

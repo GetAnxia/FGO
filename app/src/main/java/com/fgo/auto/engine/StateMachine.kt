@@ -16,8 +16,8 @@ import org.opencv.core.Mat
 
 /**
  * OAS-style central automation state machine for FGO-Android (1280x720).
- * Orchestrates rule matching, battle/support/refill/free-quest/story handlers,
- * unknown-screen safety pause, and run counting.
+ * Supports all quest modes (Infinite Farm, Free Quest, Main Story, Interlude,
+ * Strengthening, Advanced Quest, ORT Total War), drop-stop, defeat policy, and safety pause.
  */
 class StateMachine(
     private val device: ShizukuController,
@@ -36,10 +36,16 @@ class StateMachine(
 
     var completedRuns = 0
         private set
+    var dropCount = 0
+        private set
 
     private val ruleCooldownMap = mutableMapOf<String, Long>()
     private var unknownSinceMs = 0L
     private var lastFrame: Mat? = null
+
+    // 1280x720 defeat dialog coordinates (0.8x of 1600x900)
+    private val defeatRetreatPoint = 643 to 400
+    private val defeatRetreatConfirmPoint = 882 to 392
 
     fun start(scope: CoroutineScope) {
         if (isRunning) return
@@ -49,10 +55,13 @@ class StateMachine(
         }
         isRunning = true
         completedRuns = 0
+        dropCount = 0
         unknownSinceMs = 0L
         battleHandler.resetBattle()
-        LogBus.setStatus("运行中")
-        LogBus.i("自动化引擎已启动（模式: ${config.loadUserSettings().runMode.label}）")
+        refillHandler.reset()
+        val mode = config.loadUserSettings().runMode
+        LogBus.setStatus("运行中·${mode.label}")
+        LogBus.i("自动化引擎已启动（模式: ${mode.label}）")
 
         loopJob = scope.launch(Dispatchers.Default) {
             ocr.init()
@@ -61,6 +70,11 @@ class StateMachine(
                     val settings = config.loadUserSettings()
                     if (settings.maxRuns > 0 && completedRuns >= settings.maxRuns) {
                         LogBus.i("已完成目标刷本次数 ($completedRuns/${settings.maxRuns})，自动停止")
+                        stop()
+                        break
+                    }
+                    if (settings.dropStopEnabled && dropCount >= settings.dropStopTargetCount) {
+                        LogBus.i("已达到目标掉落 [${settings.dropStopMaterial}] ($dropCount/${settings.dropStopTargetCount})，自动停止")
                         stop()
                         break
                     }
@@ -127,7 +141,7 @@ class StateMachine(
             ruleCooldownMap[rule.name] = now
             if (rule.resetBattle) battleHandler.resetBattle()
 
-            LogBus.i("命中规则 [${rule.name}] (${String.format("%.2f", res.score)}) -> ${rule.action}")
+            LogBus.i("命中 [${rule.name}] (${String.format("%.2f", res.score)}) -> ${rule.action}")
 
             when (rule.action) {
                 "refill" -> {
@@ -145,9 +159,7 @@ class StateMachine(
                     return true
                 }
                 "defeat" -> {
-                    LogBus.i("检测到战败/续关界面，安全暂停等待人工处理")
-                    LogBus.setStatus("战败暂停")
-                    stop()
+                    handleDefeat(settings)
                     return true
                 }
                 "battle", "battle_attack" -> {
@@ -159,7 +171,11 @@ class StateMachine(
                     return true
                 }
                 "support" -> {
-                    supportHandler.handleSupportScreen(frame)
+                    supportHandler.handleSupportScreen(frame, settings)
+                    return true
+                }
+                "friend_request" -> {
+                    supportHandler.handleFriendRequest(settings)
                     return true
                 }
                 "story_skip", "story" -> {
@@ -167,12 +183,11 @@ class StateMachine(
                     return true
                 }
                 "quest_repeat_continue" -> {
+                    completedRuns++
                     if (settings.runMode == RunMode.INFINITE_FARM) {
-                        completedRuns++
                         LogBus.i("完成第 $completedRuns 局，点击连续出击")
                         tapRule(rule, res.centerX, res.centerY)
                     } else {
-                        completedRuns++
                         val closeRule = config.getRuleByName("quest_repeat_close")
                         if (closeRule != null) {
                             val cr = matcher.matchRule(frame, closeRule)
@@ -182,7 +197,10 @@ class StateMachine(
                     return true
                 }
                 else -> {
-                    // Default action: tap matched center or configured tap_point + offset
+                    // Check drop-stop on loot result screen before tapping next
+                    if (settings.dropStopEnabled && (rule.name == "loot_next" || rule.name == "result_next")) {
+                        checkDropStop(frame, settings)
+                    }
                     tapRule(rule, res.centerX, res.centerY)
                     return true
                 }
@@ -194,6 +212,45 @@ class StateMachine(
             return exploreHandler.handleFreeQuestExplore(frame)
         }
         return false
+    }
+
+    private suspend fun handleDefeat(settings: UserSettings) {
+        when (settings.defeatAction) {
+            DefeatAction.PAUSE -> {
+                LogBus.i("检测到战败界面，按策略安全暂停")
+                LogBus.setStatus("战败暂停")
+                stop()
+            }
+            DefeatAction.RETREAT -> {
+                LogBus.i("检测到战败界面，执行撤退重打")
+                device.tap(defeatRetreatPoint.first, defeatRetreatPoint.second)
+                delay(600)
+                device.tap(defeatRetreatConfirmPoint.first, defeatRetreatConfirmPoint.second)
+                delay(1200)
+            }
+            DefeatAction.COMMAND_SEAL, DefeatAction.LEYLINE_STONE -> {
+                LogBus.i("检测到战败界面，尝试使用 [${settings.defeatAction.label}] 续关")
+                device.tap(640, 320)
+                delay(700)
+                device.tap(840, 560)
+                delay(1500)
+            }
+        }
+    }
+
+    private fun checkDropStop(frame: Mat, settings: UserSettings) {
+        val matName = settings.dropStopMaterial
+        val dropRule = TemplateRule(
+            name = "drop_$matName",
+            template = "templates/drop/$matName.png",
+            threshold = 0.80,
+            matchMode = "bgr"
+        )
+        val hit = matcher.matchRule(frame, dropRule)
+        if (hit.matched) {
+            dropCount++
+            LogBus.i("结算页检测到掉落 [$matName]（累计 $dropCount/${settings.dropStopTargetCount}）")
+        }
     }
 
     private suspend fun tapRule(rule: TemplateRule, matchX: Int, matchY: Int) {

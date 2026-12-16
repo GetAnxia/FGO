@@ -6,11 +6,13 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.fgo.auto.LogBus
 import com.fgo.auto.databinding.ActivityMainBinding
+import com.fgo.auto.engine.DefeatAction
 import com.fgo.auto.engine.FgoConfig
 import com.fgo.auto.engine.RunMode
 import com.fgo.auto.engine.UserSettings
@@ -39,6 +41,7 @@ class MainActivity : AppCompatActivity() {
         config = FgoConfig(this)
         Shizuku.addRequestPermissionResultListener(shizukuPermListener)
 
+        setupSpinners()
         loadUiFromSettings()
         setupListeners()
         observeLogs()
@@ -50,38 +53,94 @@ class MainActivity : AppCompatActivity() {
         Shizuku.removeRequestPermissionResultListener(shizukuPermListener)
     }
 
+    private fun setupSpinners() {
+        binding.spRunMode.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            RunMode.entries.map { it.label }
+        )
+        binding.spSupportClass.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            config.supportClasses
+        )
+        binding.spDefeatAction.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            DefeatAction.entries.map { it.label }
+        )
+        binding.spDropMaterial.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            config.dropMaterials
+        )
+    }
+
     private fun loadUiFromSettings() {
         val s = config.loadUserSettings()
-        when (s.runMode) {
-            RunMode.INFINITE_FARM -> binding.rbInfiniteFarm.isChecked = true
-            RunMode.FREE_QUEST -> binding.rbFreeQuest.isChecked = true
-            RunMode.MAIN_STORY -> binding.rbMainStory.isChecked = true
-        }
+        binding.spRunMode.setSelection(RunMode.entries.indexOf(s.runMode).coerceAtLeast(0))
+        binding.etMaxRuns.setText(s.maxRuns.toString())
+        binding.cbStorySkip.isChecked = s.storySkip
+
+        binding.spSupportClass.setSelection(config.supportClasses.indexOf(s.supportClassFilter).coerceAtLeast(0))
+        binding.cbSupportRefresh.isChecked = s.supportRefreshList
+        binding.cbAutoFriendReq.isChecked = s.autoSendFriendRequest
+
+        binding.cbRefill.isChecked = s.refillEnabled
+        binding.cbCopperApple.isChecked = s.useCopperApple
+        binding.cbBronzeApple.isChecked = s.useBronzeApple
+        binding.cbSilverApple.isChecked = s.useSilverApple
+        binding.cbGoldApple.isChecked = s.useGoldApple
+        binding.cbSaintQuartz.isChecked = s.useSaintQuartz
+        binding.etMaxRefills.setText(s.maxRefills.toString())
+
         binding.cbUseSkills.isChecked = s.useSkills
         binding.cbUseNp.isChecked = s.useReadyNp
         binding.cbSameColor.isChecked = s.preferSameColorChain
-        binding.cbRefill.isChecked = s.refillEnabled
-        binding.cbStorySkip.isChecked = s.storySkip
+        binding.spDefeatAction.setSelection(DefeatAction.entries.indexOf(s.defeatAction).coerceAtLeast(0))
+
+        binding.cbDropStop.isChecked = s.dropStopEnabled
+        binding.spDropMaterial.setSelection(config.dropMaterials.indexOf(s.dropStopMaterial).coerceAtLeast(0))
+        binding.etDropCount.setText(s.dropStopTargetCount.toString())
+
+        binding.etUnknownPause.setText(s.unknownPauseSeconds.toString())
+        binding.etPollMs.setText(s.pollIntervalMs.toString())
     }
 
     private fun saveSettingsFromUi() {
-        val mode = when {
-            binding.rbFreeQuest.isChecked -> RunMode.FREE_QUEST
-            binding.rbMainStory.isChecked -> RunMode.MAIN_STORY
-            else -> RunMode.INFINITE_FARM
-        }
+        val mode = RunMode.entries.getOrElse(binding.spRunMode.selectedItemPosition) { RunMode.INFINITE_FARM }
+        val defeat = DefeatAction.entries.getOrElse(binding.spDefeatAction.selectedItemPosition) { DefeatAction.PAUSE }
+        val supportClass = config.supportClasses.getOrElse(binding.spSupportClass.selectedItemPosition) { "任意" }
+        val dropMat = config.dropMaterials.getOrElse(binding.spDropMaterial.selectedItemPosition) { "凶骨" }
+
         config.saveUserSettings(
             UserSettings(
                 runMode = mode,
+                maxRuns = binding.etMaxRuns.text.toString().toIntOrNull() ?: 0,
+                storySkip = binding.cbStorySkip.isChecked,
+                supportClassFilter = supportClass,
+                supportRefreshList = binding.cbSupportRefresh.isChecked,
+                autoSendFriendRequest = binding.cbAutoFriendReq.isChecked,
                 refillEnabled = binding.cbRefill.isChecked,
+                useCopperApple = binding.cbCopperApple.isChecked,
+                useBronzeApple = binding.cbBronzeApple.isChecked,
+                useSilverApple = binding.cbSilverApple.isChecked,
+                useGoldApple = binding.cbGoldApple.isChecked,
+                useSaintQuartz = binding.cbSaintQuartz.isChecked,
+                maxRefills = binding.etMaxRefills.text.toString().toIntOrNull() ?: 20,
                 useSkills = binding.cbUseSkills.isChecked,
                 useReadyNp = binding.cbUseNp.isChecked,
                 preferSameColorChain = binding.cbSameColor.isChecked,
-                storySkip = binding.cbStorySkip.isChecked
+                defeatAction = defeat,
+                dropStopEnabled = binding.cbDropStop.isChecked,
+                dropStopMaterial = dropMat,
+                dropStopTargetCount = binding.etDropCount.text.toString().toIntOrNull() ?: 10,
+                unknownPauseSeconds = (binding.etUnknownPause.text.toString().toIntOrNull() ?: 25).coerceAtLeast(5),
+                pollIntervalMs = (binding.etPollMs.text.toString().toLongOrNull() ?: 350L).coerceAtLeast(100L)
             )
         )
         LogBus.i("配置已保存（模式: ${mode.label}）")
-        Toast.makeText(this, "配置已保存", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "全部配置已保存", Toast.LENGTH_SHORT).show()
     }
 
     private fun setupListeners() {
@@ -100,6 +159,10 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnSaveSettings.setOnClickListener {
             saveSettingsFromUi()
+        }
+
+        binding.btnClearLogs.setOnClickListener {
+            LogBus.clear()
         }
 
         binding.btnStartOverlay.setOnClickListener {

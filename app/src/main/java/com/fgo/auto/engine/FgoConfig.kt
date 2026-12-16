@@ -11,21 +11,59 @@ import com.google.gson.JsonParser
 enum class RunMode(val label: String) {
     INFINITE_FARM("周回无限刷"),
     FREE_QUEST("自由关卡首通"),
-    MAIN_STORY("主线剧情推进")
+    MAIN_STORY("主线剧情推进"),
+    INTERLUDE("幕间物语"),
+    STRENGTHENING("强化关卡"),
+    ADVANCED_QUEST("进阶关卡"),
+    ORT_TOTAL_WAR("ORT 总体战")
+}
+
+enum class DefeatAction(val label: String) {
+    PAUSE("安全暂停"),
+    RETREAT("撤退重打"),
+    COMMAND_SEAL("令咒续关"),
+    LEYLINE_STONE("灵脉石续关")
 }
 
 data class UserSettings(
+    // 运行模式与次数
     val runMode: RunMode = RunMode.INFINITE_FARM,
-    val maxRuns: Int = 0, // 0 = unlimited
+    val maxRuns: Int = 0, // 0 = 无限
+    val freeQuestStartChapter: String = "冬木",
+    val ortPhaseTwo: Boolean = false,
+
+    // 体力补充（苹果细分）
     val refillEnabled: Boolean = true,
-    val useGoldApple: Boolean = true,
-    val useSilverApple: Boolean = true,
-    val useBronzeApple: Boolean = true,
     val useCopperApple: Boolean = true,
+    val useBronzeApple: Boolean = true,
+    val useSilverApple: Boolean = true,
+    val useGoldApple: Boolean = true,
+    val useSaintQuartz: Boolean = false,
+    val maxRefills: Int = 20,
+
+    // 助战策略
+    val supportClassFilter: String = "任意",
+    val supportScrollList: Boolean = true,
+    val supportRefreshList: Boolean = true,
+    val supportMaxRefreshes: Int = 3,
+    val autoSendFriendRequest: Boolean = false,
+
+    // 战斗策略
     val useSkills: Boolean = true,
+    val reuseSkillsAfterCooldown: Boolean = true,
     val useReadyNp: Boolean = true,
+    val useMultipleReadyNps: Boolean = true,
     val preferSameColorChain: Boolean = true,
+    val preferHighCritCards: Boolean = true,
+    val defeatAction: DefeatAction = DefeatAction.PAUSE,
+
+    // 剧情与掉落停止
     val storySkip: Boolean = true,
+    val dropStopEnabled: Boolean = false,
+    val dropStopMaterial: String = "凶骨",
+    val dropStopTargetCount: Int = 10,
+
+    // 引擎与安全
     val unknownPauseSeconds: Int = 25,
     val pollIntervalMs: Long = 350L
 )
@@ -40,6 +78,17 @@ class FgoConfig(private val context: Context) {
 
     var rules: List<TemplateRule> = emptyList()
         private set
+
+    val dropMaterials = listOf(
+        "凶骨", "英雄之证", "虚影之尘", "龙之牙", "世界树之种",
+        "八连双晶", "凤凰羽毛", "无间齿轮", "禁断书页", "混沌之爪",
+        "蛮神心脏", "真理之卵", "煌星碎片", "悠久果实", "鬼炎鬼灯"
+    )
+
+    val supportClasses = listOf(
+        "任意", "全(All)", "剑(Saber)", "弓(Archer)", "枪(Lancer)",
+        "骑(Rider)", "术(Caster)", "杀(Assassin)", "狂(Berserker)", "Extra"
+    )
 
     fun loadProfile() {
         try {
@@ -88,18 +137,37 @@ class FgoConfig(private val context: Context) {
     fun loadUserSettings(): UserSettings {
         val modeName = prefs.getString("run_mode", RunMode.INFINITE_FARM.name) ?: RunMode.INFINITE_FARM.name
         val mode = RunMode.entries.firstOrNull { it.name == modeName } ?: RunMode.INFINITE_FARM
+        val defeatName = prefs.getString("defeat_action", DefeatAction.PAUSE.name) ?: DefeatAction.PAUSE.name
+        val defeat = DefeatAction.entries.firstOrNull { it.name == defeatName } ?: DefeatAction.PAUSE
+
         return UserSettings(
             runMode = mode,
             maxRuns = prefs.getInt("max_runs", 0),
+            freeQuestStartChapter = prefs.getString("fq_chapter", "冬木") ?: "冬木",
+            ortPhaseTwo = prefs.getBoolean("ort_phase_two", false),
             refillEnabled = prefs.getBoolean("refill_enabled", true),
-            useGoldApple = prefs.getBoolean("use_gold_apple", true),
-            useSilverApple = prefs.getBoolean("use_silver_apple", true),
-            useBronzeApple = prefs.getBoolean("use_bronze_apple", true),
             useCopperApple = prefs.getBoolean("use_copper_apple", true),
+            useBronzeApple = prefs.getBoolean("use_bronze_apple", true),
+            useSilverApple = prefs.getBoolean("use_silver_apple", true),
+            useGoldApple = prefs.getBoolean("use_gold_apple", true),
+            useSaintQuartz = prefs.getBoolean("use_sq", false),
+            maxRefills = prefs.getInt("max_refills", 20),
+            supportClassFilter = prefs.getString("support_class", "任意") ?: "任意",
+            supportScrollList = prefs.getBoolean("support_scroll", true),
+            supportRefreshList = prefs.getBoolean("support_refresh", true),
+            supportMaxRefreshes = prefs.getInt("support_max_refreshes", 3),
+            autoSendFriendRequest = prefs.getBoolean("auto_friend_req", false),
             useSkills = prefs.getBoolean("use_skills", true),
+            reuseSkillsAfterCooldown = prefs.getBoolean("reuse_skills", true),
             useReadyNp = prefs.getBoolean("use_ready_np", true),
+            useMultipleReadyNps = prefs.getBoolean("use_multi_np", true),
             preferSameColorChain = prefs.getBoolean("prefer_same_color_chain", true),
+            preferHighCritCards = prefs.getBoolean("prefer_high_crit", true),
+            defeatAction = defeat,
             storySkip = prefs.getBoolean("story_skip", true),
+            dropStopEnabled = prefs.getBoolean("drop_stop_enabled", false),
+            dropStopMaterial = prefs.getString("drop_stop_material", "凶骨") ?: "凶骨",
+            dropStopTargetCount = prefs.getInt("drop_stop_count", 10),
             unknownPauseSeconds = prefs.getInt("unknown_pause_seconds", 25),
             pollIntervalMs = prefs.getLong("poll_interval_ms", 350L)
         )
@@ -109,15 +177,31 @@ class FgoConfig(private val context: Context) {
         prefs.edit()
             .putString("run_mode", s.runMode.name)
             .putInt("max_runs", s.maxRuns)
+            .putString("fq_chapter", s.freeQuestStartChapter)
+            .putBoolean("ort_phase_two", s.ortPhaseTwo)
             .putBoolean("refill_enabled", s.refillEnabled)
-            .putBoolean("use_gold_apple", s.useGoldApple)
-            .putBoolean("use_silver_apple", s.useSilverApple)
-            .putBoolean("use_bronze_apple", s.useBronzeApple)
             .putBoolean("use_copper_apple", s.useCopperApple)
+            .putBoolean("use_bronze_apple", s.useBronzeApple)
+            .putBoolean("use_silver_apple", s.useSilverApple)
+            .putBoolean("use_gold_apple", s.useGoldApple)
+            .putBoolean("use_sq", s.useSaintQuartz)
+            .putInt("max_refills", s.maxRefills)
+            .putString("support_class", s.supportClassFilter)
+            .putBoolean("support_scroll", s.supportScrollList)
+            .putBoolean("support_refresh", s.supportRefreshList)
+            .putInt("support_max_refreshes", s.supportMaxRefreshes)
+            .putBoolean("auto_friend_req", s.autoSendFriendRequest)
             .putBoolean("use_skills", s.useSkills)
+            .putBoolean("reuse_skills", s.reuseSkillsAfterCooldown)
             .putBoolean("use_ready_np", s.useReadyNp)
+            .putBoolean("use_multi_np", s.useMultipleReadyNps)
             .putBoolean("prefer_same_color_chain", s.preferSameColorChain)
+            .putBoolean("prefer_high_crit", s.preferHighCritCards)
+            .putString("defeat_action", s.defeatAction.name)
             .putBoolean("story_skip", s.storySkip)
+            .putBoolean("drop_stop_enabled", s.dropStopEnabled)
+            .putString("drop_stop_material", s.dropStopMaterial)
+            .putInt("drop_stop_count", s.dropStopTargetCount)
             .putInt("unknown_pause_seconds", s.unknownPauseSeconds)
             .putLong("poll_interval_ms", s.pollIntervalMs)
             .apply()

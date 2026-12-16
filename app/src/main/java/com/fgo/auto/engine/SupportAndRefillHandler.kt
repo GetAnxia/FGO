@@ -8,7 +8,7 @@ import org.opencv.core.Mat
 
 /**
  * Handles AP refill using the cheapest-first fallback chain from fgo_cn_1280x720.json:
- * copper_apple -> bronze_apple -> silver_apple -> gold_apple.
+ * copper_apple -> bronze_apple -> silver_apple -> gold_apple -> (optional) sq.
  */
 class RefillHandler(
     private val device: ShizukuController,
@@ -18,6 +18,7 @@ class RefillHandler(
     // 1280x720 coordinates (0.8x of calibrated 1600x900)
     private val okPoint = 839 to 584
     private val closePoint = 640 to 620
+    private val sqPoint = 376 to 165
     private val goldPoint = 378 to 306
     private val silverPoint = 374 to 456
     private val bronzePoint = 374 to 326
@@ -26,9 +27,18 @@ class RefillHandler(
     var refillsUsed: Int = 0
         private set
 
+    fun reset() {
+        refillsUsed = 0
+    }
+
     suspend fun handleApRefill(settings: UserSettings): Boolean {
         if (!settings.refillEnabled) {
             LogBus.i("体力不足且未开启自动吃苹果，已暂停")
+            return false
+        }
+        if (settings.maxRefills > 0 && refillsUsed >= settings.maxRefills) {
+            LogBus.i("已达到本次吃苹果上限 ($refillsUsed/${settings.maxRefills})，已暂停")
+            device.tap(closePoint.first, closePoint.second)
             return false
         }
 
@@ -37,17 +47,17 @@ class RefillHandler(
             if (settings.useBronzeApple) add(Triple("青铜苹果", bronzePoint, true))
             if (settings.useSilverApple) add(Triple("白银苹果", silverPoint, false))
             if (settings.useGoldApple) add(Triple("黄金苹果", goldPoint, false))
+            if (settings.useSaintQuartz) add(Triple("圣晶石", sqPoint, false))
         }
 
         if (chain.isEmpty()) {
-            LogBus.i("未勾选任何可用苹果，暂停等待人工处理")
+            LogBus.i("未勾选任何可用体力回复资源，暂停等待人工处理")
             return false
         }
 
         val confirmRule = config.getRuleByName("refill_confirm_decision")
 
         for ((name, pt, needScroll) in chain) {
-            // Reset list to top first
             device.swipe(640, 220, 640, 560, 260)
             delay(350)
 
@@ -73,23 +83,23 @@ class RefillHandler(
             if (confirmed) {
                 device.tap(okPoint.first, okPoint.second, jitterPx = 5)
                 refillsUsed++
-                LogBus.i("已确认使用 $name（本次累计吃苹果 $refillsUsed 次）")
+                LogBus.i("已确认使用 $name（累计 $refillsUsed/${settings.maxRefills}）")
                 delay(1200)
                 return true
             } else {
-                LogBus.i("$name 不可用或数量为 0，尝试下一个苹果")
+                LogBus.i("$name 不可用或数量为 0，尝试下一个")
             }
         }
 
-        LogBus.i("所有已勾选苹果均已耗尽，关闭弹窗并暂停")
+        LogBus.i("所有已勾选体力资源均已耗尽，关闭弹窗并暂停")
         device.tap(closePoint.first, closePoint.second)
         return false
     }
 }
 
 /**
- * Handles Support selection: scrolls through list, refreshes respecting 10s cooldown,
- * and picks the top/matched support servant.
+ * Handles Support selection: optional class tab tap, list scrolling,
+ * cooldown-controlled refresh, and friend request decision.
  */
 class SupportHandler(
     private val device: ShizukuController
@@ -97,13 +107,44 @@ class SupportHandler(
     private val firstSupportPoint = 640 to 270
     private val refreshPoint = 1160 to 88
     private val refreshConfirmPoint = 840 to 560
+    private val friendReqRejectPoint = 330 to 616
+    private val friendReqAcceptPoint = 950 to 616
     private var lastRefreshTimeMs = 0L
 
-    suspend fun handleSupportScreen(frame: Mat) {
-        // Pick first available support in recommended list (extendable with servant template matching)
-        LogBus.i("助战界面：选择首位助战从者")
+    // 1280x720 support class tab x-positions (y = 148)
+    private val classTabMap = mapOf(
+        "全(All)" to (100 to 148),
+        "剑(Saber)" to (172 to 148),
+        "弓(Archer)" to (244 to 148),
+        "枪(Lancer)" to (316 to 148),
+        "骑(Rider)" to (388 to 148),
+        "术(Caster)" to (460 to 148),
+        "杀(Assassin)" to (532 to 148),
+        "狂(Berserker)" to (604 to 148),
+        "Extra" to (676 to 148)
+    )
+
+    suspend fun handleSupportScreen(frame: Mat, settings: UserSettings) {
+        val tabPt = classTabMap[settings.supportClassFilter]
+        if (tabPt != null) {
+            LogBus.i("助战界面：切换职阶标签 [${settings.supportClassFilter}]")
+            device.tap(tabPt.first, tabPt.second, jitterPx = 4)
+            delay(450)
+        }
+        LogBus.i("助战界面：选择助战从者")
         device.tap(firstSupportPoint.first, firstSupportPoint.second, jitterPx = 12)
         delay(1000)
+    }
+
+    suspend fun handleFriendRequest(settings: UserSettings) {
+        if (settings.autoSendFriendRequest) {
+            LogBus.i("好友申请：自动发送好友申请")
+            device.tap(friendReqAcceptPoint.first, friendReqAcceptPoint.second, jitterPx = 6)
+        } else {
+            LogBus.i("好友申请：跳过不申请")
+            device.tap(friendReqRejectPoint.first, friendReqRejectPoint.second, jitterPx = 6)
+        }
+        delay(600)
     }
 
     suspend fun refreshSupportListIfAllowed() {
