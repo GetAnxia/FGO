@@ -40,6 +40,9 @@ data class UserSettings(
     val repeatQuestContinue: Boolean = true,
     val freeQuestStartChapter: String = "冬木",
     val freeQuestNonTargetRetreat: Boolean = true,
+    val questCategory: String = "当前画面关卡",
+    val questDifficulty: String = "默认/最高级",
+    val questKeyword: String = "",
     val ortLocalOptimal: Boolean = false,
     val ortPhaseTwo: Boolean = false,
 
@@ -115,11 +118,32 @@ class FgoConfig(private val context: Context) {
         "繁中MyCard (com.komoe.fgomycard)" to "com.komoe.fgomycard"
     )
 
+    val questCategories = listOf(
+        "当前画面关卡",
+        "活动周回本",
+        "自由关卡 (Free Quest)",
+        "种火收集 (狗粮本)",
+        "宝物库 (QP 本)",
+        "修练场 (职业素材)",
+        "奏章 / Ordeal Call"
+    )
+
+    val questDifficulties = listOf(
+        "默认/最高级",
+        "90++ / 变则极级",
+        "90+ / 极级",
+        "超级",
+        "上级",
+        "中级",
+        "初级"
+    )
+
     val chapters = listOf(
         "冬木", "奥尔良", "七丘之城", "俄刻阿诺斯", "伦敦", "合众为一",
         "卡美洛", "巴比伦尼亚", "新宿", "雅戈泰", "下总国", "塞勒姆",
         "2.1 永久冻土帝国", "2.2 无间冰焰世纪", "2.3 人智统合真国", "2.4 创世灭亡轮回",
-        "2.5 亚特兰蒂斯", "2.5.2 奥林波斯", "2.6 妖精圆桌领域", "2.7 黄金树海纪行"
+        "2.5 亚特兰蒂斯", "2.5.2 奥林波斯", "2.6 妖精圆桌领域", "2.7 黄金树海纪行",
+        "奏章 I 虚数罗针内界", "奏章 II 不可逆废弃孔", "奏章 III 新灵长后继战"
     )
 
     val supportClasses = listOf(
@@ -187,6 +211,9 @@ class FgoConfig(private val context: Context) {
             repeatQuestContinue = prefs.getBoolean("repeat_continue", true),
             freeQuestStartChapter = prefs.getString("fq_chapter", "冬木") ?: "冬木",
             freeQuestNonTargetRetreat = prefs.getBoolean("fq_non_target_retreat", true),
+            questCategory = prefs.getString("quest_category", "当前画面关卡") ?: "当前画面关卡",
+            questDifficulty = prefs.getString("quest_difficulty", "默认/最高级") ?: "默认/最高级",
+            questKeyword = prefs.getString("quest_keyword", "") ?: "",
             ortLocalOptimal = prefs.getBoolean("ort_local_opt", false),
             ortPhaseTwo = prefs.getBoolean("ort_phase_two", false),
             refillEnabled = prefs.getBoolean("refill_enabled", true),
@@ -224,6 +251,9 @@ class FgoConfig(private val context: Context) {
             .putBoolean("repeat_continue", s.repeatQuestContinue)
             .putString("fq_chapter", s.freeQuestStartChapter)
             .putBoolean("fq_non_target_retreat", s.freeQuestNonTargetRetreat)
+            .putString("quest_category", s.questCategory)
+            .putString("quest_difficulty", s.questDifficulty)
+            .putString("quest_keyword", s.questKeyword)
             .putBoolean("ort_local_opt", s.ortLocalOptimal)
             .putBoolean("ort_phase_two", s.ortPhaseTwo)
             .putBoolean("refill_enabled", s.refillEnabled)

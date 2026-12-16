@@ -274,6 +274,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupSpinners() {
         val cfg = EngineRuntime.config
+        binding.spQuestCategory.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_dropdown_item, cfg.questCategories
+        )
+        binding.spQuestDifficulty.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_dropdown_item, cfg.questDifficulties
+        )
         binding.spChapter.adapter = ArrayAdapter(
             this, android.R.layout.simple_spinner_dropdown_item, cfg.chapters
         )
@@ -288,6 +294,9 @@ class MainActivity : AppCompatActivity() {
     private fun loadUiFromSettings() {
         val cfg = EngineRuntime.config
         val s = cfg.loadUserSettings()
+        binding.spQuestCategory.setSelection(cfg.questCategories.indexOf(s.questCategory).coerceAtLeast(0))
+        binding.spQuestDifficulty.setSelection(cfg.questDifficulties.indexOf(s.questDifficulty).coerceAtLeast(0))
+        binding.etQuestKeyword.setText(s.questKeyword)
         binding.spChapter.setSelection(cfg.chapters.indexOf(s.freeQuestStartChapter).coerceAtLeast(0))
         binding.cbFqNonTargetRetreat.isChecked = s.freeQuestNonTargetRetreat
         binding.cbOrtPhaseTwo.isChecked = s.ortPhaseTwo
@@ -315,6 +324,9 @@ class MainActivity : AppCompatActivity() {
         val cur = cfg.loadUserSettings()
         cfg.saveUserSettings(
             cur.copy(
+                questCategory = cfg.questCategories.getOrElse(binding.spQuestCategory.selectedItemPosition) { "当前画面关卡" },
+                questDifficulty = cfg.questDifficulties.getOrElse(binding.spQuestDifficulty.selectedItemPosition) { "默认/最高级" },
+                questKeyword = binding.etQuestKeyword.text.toString().trim(),
                 freeQuestStartChapter = cfg.chapters.getOrElse(binding.spChapter.selectedItemPosition) { "冬木" },
                 freeQuestNonTargetRetreat = binding.cbFqNonTargetRetreat.isChecked,
                 ortPhaseTwo = binding.cbOrtPhaseTwo.isChecked,
