@@ -103,6 +103,7 @@ class MainActivity : AppCompatActivity() {
         binding.spDropMaterial.setSelection(config.dropMaterials.indexOf(s.dropStopMaterial).coerceAtLeast(0))
         binding.etDropCount.setText(s.dropStopTargetCount.toString())
 
+        binding.cbUseVirtualDisplay.isChecked = s.useVirtualDisplay
         binding.etUnknownPause.setText(s.unknownPauseSeconds.toString())
         binding.etPollMs.setText(s.pollIntervalMs.toString())
     }
@@ -135,6 +136,7 @@ class MainActivity : AppCompatActivity() {
                 dropStopEnabled = binding.cbDropStop.isChecked,
                 dropStopMaterial = dropMat,
                 dropStopTargetCount = binding.etDropCount.text.toString().toIntOrNull() ?: 10,
+                useVirtualDisplay = binding.cbUseVirtualDisplay.isChecked,
                 unknownPauseSeconds = (binding.etUnknownPause.text.toString().toIntOrNull() ?: 25).coerceAtLeast(5),
                 pollIntervalMs = (binding.etPollMs.text.toString().toLongOrNull() ?: 350L).coerceAtLeast(100L)
             )
