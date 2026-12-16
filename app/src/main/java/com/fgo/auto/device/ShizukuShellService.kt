@@ -70,7 +70,15 @@ class ShizukuShellService : IShellService.Stub() {
             val reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
             imageReader = reader
 
-            if (Build.VERSION.SDK_INT >= 34 && Process.myUid() == 2000) {
+            if (Build.VERSION.SDK_INT >= 34) {
+                // Root-started Shizuku runs as UID 0; drop to Shell (UID 2000) like Anxia-Android
+                if (android.system.Os.geteuid() == 0) {
+                    try {
+                        android.system.Os.setgid(2000)
+                        android.system.Os.setuid(2000)
+                    } catch (_: Throwable) {
+                    }
+                }
                 try {
                     val id = createViaVirtualDeviceManager(reader.surface, width, height, dpi)
                     if (id > 0) {
@@ -79,10 +87,10 @@ class ShizukuShellService : IShellService.Stub() {
                     }
                 } catch (e: Throwable) {
                     val cause = e.cause ?: e
-                    lastErrorMsg = "VDM失败: ${cause.javaClass.simpleName}: ${cause.message}"
+                    lastErrorMsg = "VDM失败(UID=${android.system.Os.geteuid()}): ${cause.javaClass.simpleName}: ${cause.message}"
                 }
             } else {
-                lastErrorMsg = "SDK=${Build.VERSION.SDK_INT}, UID=${Process.myUid()}"
+                lastErrorMsg = "SDK=${Build.VERSION.SDK_INT}, UID=${android.system.Os.geteuid()}"
             }
         } catch (e: Throwable) {
             lastErrorMsg = "初始化失败: ${e.javaClass.simpleName}: ${e.message}"
