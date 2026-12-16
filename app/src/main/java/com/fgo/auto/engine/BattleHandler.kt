@@ -20,28 +20,29 @@ class BattleHandler(
     private val matcher: TemplateMatcher,
     private val config: FgoConfig
 ) {
-    private val attackPoint = 1130 to 600
+    // Exact 1280x720 coordinates calibrated from MaaFgo agent/battle/execution/coords.py
+    private val attackPoint = 1136 to 601
 
     // 3 frontline servants x 3 skills (s1..s9)
     private val skillPoints = listOf(
-        68 to 575, 160 to 575, 252 to 575,
-        384 to 575, 476 to 575, 568 to 575,
-        702 to 575, 794 to 575, 886 to 575
+        69 to 573, 162 to 578, 248 to 576,
+        394 to 578, 479 to 577, 567 to 583,
+        703 to 581, 797 to 574, 883 to 583
     )
 
     // Skill target servant positions (1..3)
     private val skillTargetPoints = listOf(
-        320 to 430,
-        640 to 430,
-        960 to 430
+        335 to 397,
+        633 to 386,
+        951 to 388
     )
 
     // Master Mystic Code button & 3 Master skill buttons (1280x720)
-    private val masterMenuPoint = 1195 to 315
+    private val masterMenuPoint = 1191 to 311
     private val masterSkillPoints = listOf(
-        900 to 315,
-        990 to 315,
-        1080 to 315
+        903 to 310,
+        991 to 315,
+        1088 to 316
     )
 
     // Order Change (换人服) 6 party slot positions + confirm button (1280x720)
@@ -52,19 +53,20 @@ class BattleHandler(
     private val swapConfirmPoint = 640 to 630
 
     private val skillConfirmYes = 840 to 440
+    private val skillCdDialogClose = 1112 to 179
 
     private val npCardPoints = listOf(
-        410 to 205,
-        640 to 205,
-        870 to 205
+        410 to 138,
+        640 to 138,
+        875 to 138
     )
 
     private val commandCardPoints = listOf(
-        130 to 505,
-        385 to 505,
-        640 to 505,
-        895 to 505,
-        1150 to 505
+        144 to 578,
+        388 to 578,
+        646 to 578,
+        905 to 578,
+        1161 to 578
     )
 
     private var turnCount = 0

@@ -128,12 +128,13 @@ class SupportHandler(
         val tabPt = classTabMap[settings.supportClassFilter]
         if (tabPt != null) {
             LogBus.i("助战界面：切换职阶标签 [${settings.supportClassFilter}]")
-            device.tap(tabPt.first, tabPt.second, jitterPx = 4)
+            device.tap(tabPt.first, tabPt.second, jitterPx = 3)
             delay(450)
         }
+        // Tap top support row center (1280x720 calibrated)
         LogBus.i("助战界面：选择助战从者")
-        device.tap(firstSupportPoint.first, firstSupportPoint.second, jitterPx = 12)
-        delay(1000)
+        device.tap(firstSupportPoint.first, firstSupportPoint.second, jitterPx = 6)
+        delay(950)
     }
 
     suspend fun handleFriendRequest(settings: UserSettings) {
