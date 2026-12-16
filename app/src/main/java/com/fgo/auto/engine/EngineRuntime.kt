@@ -28,6 +28,8 @@ object EngineRuntime {
         private set
     lateinit var maaPipeline: MaaPipelineEngine
         private set
+    lateinit var maaRuntime: MaaRuntimeBridge
+        private set
     lateinit var stateMachine: StateMachine
         private set
 
@@ -40,6 +42,7 @@ object EngineRuntime {
         matcher = TemplateMatcher(appCtx)
         ocr = OcrEngine(appCtx)
         maaPipeline = MaaPipelineEngine(appCtx, device, matcher).apply { loadAllPipelines() }
+        maaRuntime = MaaRuntimeBridge(appCtx)
         stateMachine = StateMachine(device, matcher, ocr, config, maaPipeline)
         initialized = true
     }
