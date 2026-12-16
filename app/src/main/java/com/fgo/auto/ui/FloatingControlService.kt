@@ -191,11 +191,22 @@ class FloatingControlService : Service() {
     }
 
     private fun showPanel() {
-        val panelW = (resources.displayMetrics.widthPixels * 0.86f).toInt()
+        val dm = resources.displayMetrics
+        val isLandscape = dm.widthPixels > dm.heightPixels
+        val panelW = if (isLandscape) {
+            minOf((dm.widthPixels * 0.52f).toInt(), dp(360))
+        } else {
+            minOf((dm.widthPixels * 0.86f).toInt(), dp(360))
+        }
+        val contentH = if (isLandscape) {
+            (dm.heightPixels * 0.36f).toInt().coerceIn(dp(105), dp(155))
+        } else {
+            dp(210)
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = roundedBg("#F0242129", 20, "#3D3846")
-            setPadding(dp(14), dp(14), dp(14), dp(14))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
         }
 
         // Header row
@@ -270,12 +281,12 @@ class FloatingControlService : Service() {
         }
         root.addView(tabBar)
 
-        // Content area (height 210dp)
+        // Content area (adaptive height for portrait & landscape)
         val contentHost = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(210)
-            ).apply { topMargin = dp(10) }
+                contentH
+            ).apply { topMargin = dp(8) }
             background = roundedBg("#1A181F", 14)
         }
 
