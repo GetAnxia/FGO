@@ -328,14 +328,20 @@ def clear_images(req: ClearReq):
 def crop_save(body: Dict[str, Any]):
     sid = str(body.get("session_id", ""))
     iid = str(body.get("image_id", ""))
-    roi = body.get("roi", [])
+    raw_roi = body.get("roi", [])
+    if isinstance(raw_roi, str):
+        roi = [int(float(v.strip())) for v in raw_roi.split(",") if v.strip()]
+    elif isinstance(raw_roi, list):
+        roi = [int(float(v)) for v in raw_roi]
+    else:
+        roi = []
     s = _get_session(sid)
     item = s["images"].get(iid)
     if not item or len(roi) != 4:
         raise HTTPException(status_code=400, detail="Invalid image or roi")
     arr = np.frombuffer(item["bytes"], dtype=np.uint8)
     img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-    x, y, w, h = [int(v) for v in roi]
+    x, y, w, h = roi
     crop = img[max(0, y):min(720, y + h), max(0, x):min(1280, x + w)]
     task_name = str(body.get("task_name", "")).strip()
     image_name = str(body.get("image_name", "")).strip()
