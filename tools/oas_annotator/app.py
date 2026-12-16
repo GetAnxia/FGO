@@ -460,6 +460,16 @@ def emulator_capture(body: Dict[str, Any]):
     return {"code": "ok", "ok": True, "image": img_obj, **img_obj}
 
 
+def _parse_roi(val, default=(0, 0, 1280, 720)):
+    if isinstance(val, str):
+        parts = [int(float(v.strip())) for v in val.split(",") if v.strip()]
+        if len(parts) == 4:
+            return parts
+    elif isinstance(val, list) and len(val) == 4:
+        return [int(float(v)) for v in val]
+    return list(default)
+
+
 @app.post("/tool/annotator/api/rules/test")
 def test_rule(body: Dict[str, Any]):
     sid = str(body.get("session_id", ""))
@@ -467,16 +477,72 @@ def test_rule(body: Dict[str, Any]):
     s = _get_session(sid)
     item = s["images"].get(iid)
     if not item:
-        return {"ok": False, "message": "未选择图片"}
+        return {"code": "ok", "result": {"matched": False, "message": "未选择图片"}}
     arr = np.frombuffer(item["bytes"], dtype=np.uint8)
     img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-    rtype = str(body.get("rule_type", "ocr"))
-    roi = body.get("roi_front") or body.get("roi") or [0, 0, 1280, 720]
-    x, y, w, h = [int(v) for v in roi[:4]]
+    rtype = str(body.get("rule_type", "image")).lower()
+    rule = body.get("rule") or {}
+    task_name = str(body.get("task_name", "")).strip()
+    json_relpath = str(body.get("json_relpath", "")).strip()
+
+    rf = _parse_roi(rule.get("roiFront") or body.get("roi_front"), (0, 0, 1280, 720))
+    rb = _parse_roi(rule.get("roiBack") or body.get("roi_back"), (0, 0, 1280, 720))
+
+    if rtype == "image":
+        image_name = str(rule.get("imageName", "")).strip()
+        threshold = float(rule.get("threshold", 0.80))
+        base_dir = (TASKS_DIR / task_name / json_relpath).parent if task_name else TASKS_DIR
+        tpl_path = base_dir / image_name
+        if not tpl_path.exists():
+            tpl_path = TASKS_DIR / task_name / "res" / image_name
+        if not tpl_path.exists():
+            return {"code": "ok", "result": {"matched": False, "message": f"未找到模板图片: {image_name}"}}
+        tpl = cv2.imdecode(np.fromfile(str(tpl_path), dtype=np.uint8), cv2.IMREAD_COLOR)
+        bx, by, bw, bh = rb
+        ox, oy = max(0, bx), max(0, by)
+        search = img[oy:min(720, by + bh), ox:min(1280, bx + bw)]
+        if tpl is None or search.shape[0] < tpl.shape[0] or search.shape[1] < tpl.shape[1]:
+            return {"code": "ok", "result": {"matched": False, "message": "roiBack 搜索区域小于模板尺寸"}}
+        res = cv2.matchTemplate(search, tpl, cv2.TM_CCOEFF_NORMED)
+        _, max_val, _, max_loc = cv2.minMaxLoc(res)
+        matched = float(max_val) >= threshold
+        hit_roi = f"{ox + max_loc[0]},{oy + max_loc[1]},{tpl.shape[1]},{tpl.shape[0]}"
+        return {
+            "code": "ok",
+            "result": {
+                "matched": matched,
+                "score": round(float(max_val), 4),
+                "threshold": threshold,
+                "roiFront": hit_roi,
+                "roiBack": f"{bx},{by},{bw},{bh}",
+            },
+        }
+
     if rtype == "ocr":
+        x, y, w, h = rf
         boxes = VISION.ocr(img, (x, y, x + w, y + h))
-        return {"ok": True, "results": [{"text": b.text, "score": b.score, "box": list(b.box)} for b in boxes]}
-    return {"ok": True, "message": "规则测试完成"}
+        texts = [b.text for b in boxes]
+        kw = str(rule.get("keyword", "")).strip()
+        matched = any(kw in t for t in texts) if kw else bool(texts)
+        return {
+            "code": "ok",
+            "result": {
+                "matched": matched,
+                "keyword": kw,
+                "texts": texts,
+                "roiFront": f"{x},{y},{w},{h}",
+                "roiBack": f"{rb[0]},{rb[1]},{rb[2]},{rb[3]}",
+            },
+        }
+
+    return {
+        "code": "ok",
+        "result": {
+            "matched": True,
+            "roiFront": f"{rf[0]},{rf[1]},{rf[2]},{rf[3]}",
+            "roiBack": f"{rb[0]},{rb[1]},{rb[2]},{rb[3]}",
+        },
+    }
 
 
 @app.websocket("/tool/annotator/ws/{session_id}")
