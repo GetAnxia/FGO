@@ -50,6 +50,9 @@ class TemplateMatcher(private val context: Context) {
 
     private val templateCache = ConcurrentHashMap<String, Mat>()
 
+    private fun overrideDir(): java.io.File =
+        java.io.File(context.getExternalFilesDir(null) ?: context.filesDir, "override")
+
     private fun loadTemplate(assetRelPath: String): Mat? {
         val normalized = when {
             assetRelPath.startsWith("profiles/") || assetRelPath.startsWith("maafgo/") -> assetRelPath
@@ -57,7 +60,13 @@ class TemplateMatcher(private val context: Context) {
         }
         templateCache[normalized]?.let { return it }
         return try {
-            val bytes = context.assets.open(normalized).use { it.readBytes() }
+            // 1. Hot-override: check external user folder first (editable via MT Manager without rebuilding APK!)
+            val extFile = java.io.File(overrideDir(), normalized)
+            val bytes = if (extFile.exists() && extFile.isFile) {
+                extFile.readBytes()
+            } else {
+                context.assets.open(normalized).use { it.readBytes() }
+            }
             val mob = MatOfByte(*bytes)
             val mat = Imgcodecs.imdecode(mob, Imgcodecs.IMREAD_COLOR)
             mob.release()

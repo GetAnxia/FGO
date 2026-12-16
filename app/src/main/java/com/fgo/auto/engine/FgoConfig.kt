@@ -160,11 +160,22 @@ class FgoConfig(private val context: Context) {
 
     fun loadProfile() {
         try {
-            val text = context.assets.open("profiles/fgo_cn_1280x720.json")
-                .bufferedReader().use { it.readText() }
+            val extDir = java.io.File(context.getExternalFilesDir(null) ?: context.filesDir, "override")
+            java.io.File(extDir, "profiles/templates").mkdirs()
+            java.io.File(extDir, "maafgo/image").mkdirs()
+            java.io.File(extDir, "maafgo/pipeline").mkdirs()
+
+            val extCfg = java.io.File(extDir, "profiles/fgo_cn_1280x720.json")
+            val text = if (extCfg.exists() && extCfg.isFile) {
+                LogBus.i("使用外部热更新配置: ${extCfg.absolutePath}")
+                extCfg.readText()
+            } else {
+                context.assets.open("profiles/fgo_cn_1280x720.json")
+                    .bufferedReader().use { it.readText() }
+            }
             rootJson = JsonParser.parseString(text).asJsonObject
             rules = parseRules(rootJson.getAsJsonArray("rules"))
-            LogBus.i("已加载 1280x720 配置，共 ${rules.size} 条识别规则")
+            LogBus.i("已加载 1280x720 配置，共 ${rules.size} 条规则（热更新目录: ${extDir.absolutePath}）")
         } catch (e: Throwable) {
             LogBus.i("加载配置文件失败: ${e.message}")
         }

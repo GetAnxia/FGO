@@ -57,6 +57,20 @@ class MaaPipelineEngine(
                     }
                 }
             }
+            // Hot-override: load any user-updated pipeline JSONs from external override folder
+            val extPipeDir = java.io.File(
+                context.getExternalFilesDir(null) ?: context.filesDir,
+                "override/maafgo/pipeline"
+            )
+            extPipeDir.listFiles()?.filter { it.name.endsWith(".json") }?.forEach { f ->
+                try {
+                    val obj = JsonParser.parseString(f.readText()).asJsonObject
+                    for ((k, v) in obj.entrySet()) {
+                        if (v.isJsonObject) nodes[k] = v.asJsonObject
+                    }
+                } catch (_: Throwable) {
+                }
+            }
             loaded = true
             LogBus.i("MaaFgo Pipeline 引擎已加载 ${nodes.size} 个状态节点")
         } catch (e: Throwable) {
