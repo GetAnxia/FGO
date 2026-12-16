@@ -2,7 +2,7 @@ package com.fgo.auto.device;
 
 interface IShellService {
     void destroy();
-    int createHeadlessDisplay(int width, int height, int dpi);
+    int createHeadlessDisplay(String apkPath, int width, int height, int dpi);
     String getLastError();
     void releaseHeadlessDisplay();
     int launchOnDisplay(String packageName, int displayId);

@@ -1,0 +1,229 @@
+package com.fgo.auto.device
+
+import android.annotation.SuppressLint
+import android.content.AttributionSource
+import android.content.Context
+import android.content.ContextWrapper
+import android.graphics.Bitmap
+import android.graphics.PixelFormat
+import android.hardware.display.VirtualDisplay
+import android.hardware.display.VirtualDisplayConfig
+import android.media.ImageReader
+import android.os.Build
+import android.os.IBinder
+import android.os.Looper
+import android.os.Process
+import android.os.SystemClock
+import android.view.Surface
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.util.concurrent.Executor
+
+private class TrueShellContext : ContextWrapper(null) {
+    override fun getApplicationContext(): Context = this
+    override fun getPackageName(): String = "com.android.shell"
+    override fun getOpPackageName(): String = "com.android.shell"
+    override fun getAttributionTag(): String? = null
+    override fun getMainExecutor(): Executor = Executor { it.run() }
+    override fun getAttributionSource(): AttributionSource {
+        return if (Build.VERSION.SDK_INT >= 31) {
+            AttributionSource.Builder(Process.myUid())
+                .setPackageName("com.android.shell")
+                .build()
+        } else {
+            super.getAttributionSource()
+        }
+    }
+}
+
+/**
+ * Standalone UID 2000 (com.android.shell) app_process daemon (Anxia-Android spawnShellBridge pattern).
+ * Because this process is spawned under UID 2000 BEFORE opening /dev/binder,
+ * Android's Binder driver always reports calling uid == 2000.
+ */
+object ShellVdMain {
+    const val PORT = 18945
+
+    private var imageReader: ImageReader? = null
+    private var virtualDisplay: VirtualDisplay? = null
+    private var virtualDevice: Any? = null
+    private var vdWidth = 1280
+    private var vdHeight = 720
+    private var vdDisplayId = -1
+    private var errorMsg = ""
+
+    @JvmStatic
+    fun main(args: Array<String>) {
+        if (Looper.getMainLooper() == null) {
+            Looper.prepareMainLooper()
+        }
+        vdWidth = args.getOrNull(0)?.toIntOrNull() ?: 1280
+        vdHeight = args.getOrNull(1)?.toIntOrNull() ?: 720
+        val dpi = args.getOrNull(2)?.toIntOrNull() ?: 240
+
+        try {
+            val reader = ImageReader.newInstance(vdWidth, vdHeight, PixelFormat.RGBA_8888, 2)
+            imageReader = reader
+            vdDisplayId = createViaVdm(reader.surface, vdWidth, vdHeight, dpi)
+        } catch (e: Throwable) {
+            val c = e.cause ?: e
+            errorMsg = "${c.javaClass.simpleName}: ${c.message}"
+        }
+
+        // Start localhost IPC server for ShizukuShellService
+        try {
+            val server = ServerSocket(PORT, 4, InetAddress.getByName("127.0.0.1"))
+            while (true) {
+                val sock = server.accept()
+                try {
+                    val dis = DataInputStream(sock.getInputStream())
+                    val dos = DataOutputStream(sock.getOutputStream())
+                    when (dis.readUTF()) {
+                        "ID" -> {
+                            dos.writeInt(vdDisplayId)
+                            dos.writeUTF(errorMsg)
+                            dos.flush()
+                        }
+                        "FRAME" -> {
+                            val bytes = readLatestJpeg() ?: ByteArray(0)
+                            dos.writeInt(bytes.size)
+                            if (bytes.isNotEmpty()) dos.write(bytes)
+                            dos.flush()
+                        }
+                        "QUIT" -> {
+                            dos.writeUTF("OK")
+                            dos.flush()
+                            sock.close()
+                            break
+                        }
+                    }
+                } catch (_: Throwable) {
+                } finally {
+                    try { sock.close() } catch (_: Throwable) {}
+                }
+            }
+            server.close()
+        } catch (_: Throwable) {
+        } finally {
+            cleanup()
+        }
+    }
+
+    @SuppressLint("WrongConstant", "PrivateApi")
+    private fun createViaVdm(surface: Surface, width: Int, height: Int, dpi: Int): Int {
+        val pkg = "com.android.shell"
+        val mac = "02:46:47:4F:41:01"
+        val profile = "android.app.role.COMPANION_DEVICE_APP_STREAMING"
+
+        val smClass = Class.forName("android.os.ServiceManager")
+        val getService = smClass.getMethod("getService", String::class.java)
+
+        val cdmBinder = getService.invoke(null, "companiondevice") as? IBinder
+            ?: throw IllegalStateException("companiondevice null")
+        val cdmStub = Class.forName("android.companion.ICompanionDeviceManager\$Stub")
+        val cdm = cdmStub.getMethod("asInterface", IBinder::class.java).invoke(null, cdmBinder)
+
+        fun findAssoc(): Any? {
+            val list = cdm.javaClass.getMethod("getAssociations", String::class.java, Int::class.javaPrimitiveType)
+                .invoke(cdm, pkg, 0) as? List<*> ?: return null
+            return list.firstOrNull { item ->
+                val addr = item?.javaClass?.getMethod("getDeviceMacAddress")?.invoke(item)?.toString()
+                addr != null && addr.equals(mac, ignoreCase = true)
+            }
+        }
+
+        var assoc = findAssoc()
+        if (assoc == null) {
+            val cmd = if (Build.VERSION.SDK_INT >= 35) {
+                arrayOf("cmd", "companiondevice", "associate", "0", pkg, mac, profile, "false")
+            } else {
+                arrayOf("cmd", "companiondevice", "associate", "0", pkg, mac)
+            }
+            Runtime.getRuntime().exec(cmd).waitFor()
+            val deadline = SystemClock.elapsedRealtime() + 8000
+            while (assoc == null && SystemClock.elapsedRealtime() < deadline) {
+                SystemClock.sleep(120)
+                assoc = findAssoc()
+            }
+        }
+        if (assoc == null) throw IllegalStateException("Companion association timed out")
+        val assocId = (assoc.javaClass.getMethod("getId").invoke(assoc) as Number).toInt()
+
+        val vdmBinder = getService.invoke(null, Context.VIRTUAL_DEVICE_SERVICE) as? IBinder
+            ?: throw IllegalStateException("virtualdevice null")
+        val vdmIface = Class.forName("android.companion.virtual.IVirtualDeviceManager")
+        val vdmStub = Class.forName("android.companion.virtual.IVirtualDeviceManager\$Stub")
+        val vdmSvc = vdmStub.getMethod("asInterface", IBinder::class.java).invoke(null, vdmBinder)
+
+        val vdmClass = Class.forName("android.companion.virtual.VirtualDeviceManager")
+        val ctor = vdmClass.getDeclaredConstructor(vdmIface, Context::class.java).apply { isAccessible = true }
+        val vdm = ctor.newInstance(vdmSvc, TrueShellContext())
+
+        val paramsClass = Class.forName("android.companion.virtual.VirtualDeviceParams")
+        val builderClass = Class.forName("android.companion.virtual.VirtualDeviceParams\$Builder")
+        val deviceClass = Class.forName("android.companion.virtual.VirtualDeviceManager\$VirtualDevice")
+
+        val builder = builderClass.getConstructor().newInstance()
+        try {
+            builderClass.getMethod("setLockState", Int::class.javaPrimitiveType).invoke(builder, 1)
+        } catch (_: Throwable) {
+        }
+        val builtParams = builderClass.getMethod("build").invoke(builder)
+
+        val vdev = vdmClass.getMethod("createVirtualDevice", Int::class.javaPrimitiveType, paramsClass)
+            .invoke(vdm, assocId, builtParams)
+        virtualDevice = vdev
+
+        val flags = (1 shl 6) or (1 shl 8) or (1 shl 13)
+        val vdConfig = VirtualDisplayConfig.Builder("FGO_720P", width, height, dpi)
+            .setSurface(surface)
+            .setFlags(flags)
+            .build()
+
+        val vd = deviceClass.getMethod(
+            "createVirtualDisplay",
+            VirtualDisplayConfig::class.java,
+            Executor::class.java,
+            VirtualDisplay.Callback::class.java
+        ).invoke(vdev, vdConfig, null, null) as VirtualDisplay
+
+        virtualDisplay = vd
+        return vd.display.displayId
+    }
+
+    private fun readLatestJpeg(): ByteArray? {
+        val reader = imageReader ?: return null
+        val image = try { reader.acquireLatestImage() } catch (_: Throwable) { null } ?: return null
+        return try {
+            val plane = image.planes[0]
+            val buffer = plane.buffer
+            val pixelStride = plane.pixelStride
+            val rowStride = plane.rowStride
+            val rowPadding = rowStride - pixelStride * vdWidth
+            val fullW = vdWidth + rowPadding / pixelStride
+            val bmp = Bitmap.createBitmap(fullW, vdHeight, Bitmap.Config.ARGB_8888)
+            buffer.rewind()
+            bmp.copyPixelsFromBuffer(buffer)
+            val finalBmp = if (rowPadding > 0) {
+                Bitmap.createBitmap(bmp, 0, 0, vdWidth, vdHeight).also { bmp.recycle() }
+            } else bmp
+            val out = ByteArrayOutputStream(128 * 1024)
+            finalBmp.compress(Bitmap.CompressFormat.JPEG, 85, out)
+            finalBmp.recycle()
+            out.toByteArray()
+        } catch (_: Throwable) {
+            null
+        } finally {
+            image.close()
+        }
+    }
+
+    private fun cleanup() {
+        try { virtualDisplay?.release() } catch (_: Throwable) {}
+        try { virtualDevice?.javaClass?.getMethod("close")?.invoke(virtualDevice) } catch (_: Throwable) {}
+        try { imageReader?.close() } catch (_: Throwable) {}
+    }
+}

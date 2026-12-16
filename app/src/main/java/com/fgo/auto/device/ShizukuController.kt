@@ -34,7 +34,7 @@ class ShizukuController(private val context: Context) {
             .daemon(false)
             .processNameSuffix("shizuku_shell")
             .debuggable(false)
-            .version(7)
+            .version(8)
     }
 
     private val connection = object : ServiceConnection {

@@ -32,7 +32,8 @@ class VirtualDisplayManager(private val context: Context) {
     fun createViaShizuku(shell: IShellService, targetDpi: Int = 240): Int {
         if (isActive) return displayId
         return try {
-            val id = shell.createHeadlessDisplay(width, height, targetDpi)
+            val apkPath = context.applicationInfo.sourceDir
+            val id = shell.createHeadlessDisplay(apkPath, width, height, targetDpi)
             if (id > 0) {
                 displayId = id
                 LogBus.i("虚拟屏幕已创建 (1280×720, ${targetDpi} DPI, ID=$id)")
