@@ -233,6 +233,7 @@ async def upload_images(session_id: str = Form(...), files: List[UploadFile] = F
         s["images"][iid] = {"id": iid, "name": f.filename or f"{iid}.png", "bytes": png}
         s["order"].append(iid)
         added.append({
+            "id": iid,
             "image_id": iid,
             "name": s["images"][iid]["name"],
             "url": f"/tool/annotator/api/images/{session_id}/{iid}",
@@ -247,6 +248,7 @@ def list_images(session_id: str = Query(...)):
     s = _get_session(session_id)
     res = [
         {
+            "id": iid,
             "image_id": iid,
             "name": s["images"][iid]["name"],
             "url": f"/tool/annotator/api/images/{session_id}/{iid}",
@@ -424,6 +426,7 @@ def emulator_capture(body: Dict[str, Any]):
     s["images"][iid] = {"id": iid, "name": name, "bytes": png}
     s["order"].append(iid)
     img_obj = {
+        "id": iid,
         "image_id": iid,
         "name": name,
         "url": f"/tool/annotator/api/images/{sid}/{iid}",
