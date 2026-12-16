@@ -129,13 +129,11 @@ class ShizukuController(private val context: Context) {
     fun captureNormalized(): Mat? {
         val svc = shellService ?: return null
         if (useVirtualDisplay && virtualDisplay.isActive) {
-            val vdFrame = virtualDisplay.captureBgrViaShizuku(svc)
-            if (vdFrame != null) {
-                if (vdFrame.cols() == 1280 && vdFrame.rows() == 720) return vdFrame
-                val norm = normalizer.normalize(vdFrame)
-                vdFrame.release()
-                return norm
-            }
+            val vdFrame = virtualDisplay.captureBgrViaShizuku(svc) ?: return null
+            if (vdFrame.cols() == 1280 && vdFrame.rows() == 720) return vdFrame
+            val norm = normalizer.normalize(vdFrame)
+            vdFrame.release()
+            return norm
         }
 
         return try {
