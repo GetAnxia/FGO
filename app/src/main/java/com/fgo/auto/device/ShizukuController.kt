@@ -34,7 +34,7 @@ class ShizukuController(private val context: Context) {
             .daemon(false)
             .processNameSuffix("shizuku_shell")
             .debuggable(false)
-            .version(5)
+            .version(6)
     }
 
     private val connection = object : ServiceConnection {
@@ -91,17 +91,21 @@ class ShizukuController(private val context: Context) {
         }
     }
 
+    fun releaseVirtualDisplay() {
+        virtualDisplay.releaseViaShizuku(shellService)
+    }
+
     fun isConnected(): Boolean = shellService != null
 
     /**
      * Ensures 1280x720 VirtualDisplay is created via Shizuku and launches FGO inside it.
      */
-    fun launchFgoInVirtualDisplay(pkg: String = "com.bilibili.fatego"): Boolean {
+    fun launchFgoInVirtualDisplay(pkg: String = "com.bilibili.fatego", dpi: Int = 240): Boolean {
         val svc = shellService ?: run {
-            LogBus.i("Shizuku 服务尚未连接，请稍候或先授权 Shizuku")
+            LogBus.i("Shizuku 服务尚未连接，请先授权 Shizuku")
             return false
         }
-        val did = virtualDisplay.createViaShizuku(svc)
+        val did = virtualDisplay.createViaShizuku(svc, dpi)
         if (did <= 0) return false
 
         return try {

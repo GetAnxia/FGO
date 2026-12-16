@@ -29,13 +29,13 @@ class VirtualDisplayManager(private val context: Context) {
     val isActive: Boolean
         get() = displayId > 0
 
-    fun createViaShizuku(shell: IShellService): Int {
+    fun createViaShizuku(shell: IShellService, targetDpi: Int = 240): Int {
         if (isActive) return displayId
         return try {
-            val id = shell.createHeadlessDisplay(width, height, dpi)
+            val id = shell.createHeadlessDisplay(width, height, targetDpi)
             if (id > 0) {
                 displayId = id
-                LogBus.i("无头后台虚拟屏创建成功: 1280×720 (displayId=$id)")
+                LogBus.i("虚拟屏幕已创建 (1280×720, ${targetDpi} DPI, ID=$id)")
             } else {
                 val err = try { shell.lastError } catch (_: Throwable) { "" }
                 LogBus.i("无头虚拟屏创建失败: $err")

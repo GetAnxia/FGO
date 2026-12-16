@@ -71,12 +71,17 @@ class ShizukuShellService : IShellService.Stub() {
             imageReader = reader
 
             if (Build.VERSION.SDK_INT >= 34) {
-                // Root-started Shizuku runs as UID 0; drop to Shell (UID 2000) like Anxia-Android
+                // Root-started Shizuku runs as UID 0; drop real/effective/saved UID & GID to Shell (2000)
                 if (android.system.Os.geteuid() == 0) {
                     try {
-                        android.system.Os.setgid(2000)
-                        android.system.Os.setuid(2000)
+                        android.system.Os.setregid(2000, 2000)
+                        android.system.Os.setreuid(2000, 2000)
                     } catch (_: Throwable) {
+                        try {
+                            android.system.Os.setgid(2000)
+                            android.system.Os.setuid(2000)
+                        } catch (_: Throwable) {
+                        }
                     }
                 }
                 try {

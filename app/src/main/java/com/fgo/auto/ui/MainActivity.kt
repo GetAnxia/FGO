@@ -2,7 +2,6 @@ package com.fgo.auto.ui
 
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -13,6 +12,7 @@ import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.RadioButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -23,14 +23,18 @@ import com.fgo.auto.databinding.ActivityMainBinding
 import com.fgo.auto.engine.DefeatAction
 import com.fgo.auto.engine.EngineRuntime
 import com.fgo.auto.engine.RunMode
-import com.fgo.auto.engine.UserSettings
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
+import kotlin.math.hypot
 
 class MainActivity : AppCompatActivity() {
 
@@ -78,9 +82,9 @@ class MainActivity : AppCompatActivity() {
             binding.tabScreen.visibility = if (item.itemId == R.id.nav_screen) View.VISIBLE else View.GONE
             binding.tabSettings.visibility = if (item.itemId == R.id.nav_settings) View.VISIBLE else View.GONE
             binding.tvTopTitle.text = when (item.itemId) {
-                R.id.nav_screen -> "FGO Auto / 画面"
-                R.id.nav_settings -> "FGO Auto / 设置"
-                else -> "FGO Auto / 主页"
+                R.id.nav_screen -> "FGO / 画面"
+                R.id.nav_settings -> "FGO / 设置"
+                else -> "FGO / 主页"
             }
             true
         }
@@ -89,11 +93,22 @@ class MainActivity : AppCompatActivity() {
     private fun buildHomeTaskCards() {
         binding.llTaskList.removeAllViews()
         val dp = resources.displayMetrics.density
+        val surfaceContainer = MaterialColors.getColor(
+            this, com.google.android.material.R.attr.colorSurfaceContainer, 0
+        )
+        val onSurface = MaterialColors.getColor(
+            this, com.google.android.material.R.attr.colorOnSurface, 0
+        )
+        val onSurfaceVariant = MaterialColors.getColor(
+            this, com.google.android.material.R.attr.colorOnSurfaceVariant, 0
+        )
+
         for (mode in RunMode.entries) {
             val card = MaterialCardView(this).apply {
                 radius = 16 * dp
-                cardElevation = 1 * dp
-                setCardBackgroundColor(Color.WHITE)
+                cardElevation = 0f
+                strokeWidth = 0
+                setCardBackgroundColor(surfaceContainer)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -113,17 +128,17 @@ class MainActivity : AppCompatActivity() {
             val tvTitle = TextView(this).apply {
                 text = mode.label
                 textSize = 15f
-                setTextColor(Color.parseColor("#1C1B1F"))
+                setTextColor(onSurface)
             }
             val tvDesc = TextView(this).apply {
                 text = mode.desc
                 textSize = 12f
-                setTextColor(Color.parseColor("#49454F"))
+                setTextColor(onSurfaceVariant)
             }
             textCol.addView(tvTitle)
             textCol.addView(tvDesc)
 
-            val btnRun = Button(this).apply {
+            val btnRun = MaterialButton(this).apply {
                 text = "启动"
                 setOnClickListener {
                     if (EngineRuntime.stateMachine.isRunning) {
@@ -145,11 +160,99 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * 1:1 Anxia-Android "设备与游戏" BottomSheetDialog.
+     */
+    private fun showDeviceGameSheet() {
+        val dialog = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.sheet_device_game, null)
+        dialog.setContentView(view)
+
+        val tvShizuku = view.findViewById<TextView>(R.id.tvSheetShizuku)
+        val rbVirtual = view.findViewById<RadioButton>(R.id.rbSheetVirtual)
+        val rbForeground = view.findViewById<RadioButton>(R.id.rbSheetForeground)
+        val btnDpi240 = view.findViewById<MaterialButton>(R.id.btnDpi240)
+        val btnDpi160 = view.findViewById<MaterialButton>(R.id.btnDpi160)
+        val etPkg = view.findViewById<TextInputEditText>(R.id.etSheetPackage)
+        val btnSaveOpen = view.findViewById<MaterialButton>(R.id.btnSheetSaveAndOpen)
+        val btnSaveOnly = view.findViewById<MaterialButton>(R.id.btnSheetSaveOnly)
+        val btnRelease = view.findViewById<MaterialButton>(R.id.btnSheetRelease)
+
+        val s = EngineRuntime.config.loadUserSettings()
+        var selectedDpi = s.displayDpi
+
+        tvShizuku.text = if (EngineRuntime.device.isConnected()) "● 已连接" else "○ 未连接"
+        rbVirtual.isChecked = s.useVirtualDisplay
+        rbForeground.isChecked = !s.useVirtualDisplay
+        etPkg.setText(s.gamePackage)
+
+        fun updateDpiButtons() {
+            btnDpi240.alpha = if (selectedDpi == 240) 1.0f else 0.55f
+            btnDpi160.alpha = if (selectedDpi == 160) 1.0f else 0.55f
+        }
+        updateDpiButtons()
+        btnDpi240.setOnClickListener { selectedDpi = 240; updateDpiButtons() }
+        btnDpi160.setOnClickListener { selectedDpi = 160; updateDpiButtons() }
+
+        fun saveSheet(): Pair<String, Boolean> {
+            val pkg = etPkg.text?.toString()?.trim().takeUnless { it.isNullOrEmpty() } ?: "com.bilibili.fatego"
+            val useVd = rbVirtual.isChecked
+            val cur = EngineRuntime.config.loadUserSettings()
+            EngineRuntime.config.saveUserSettings(
+                cur.copy(gamePackage = pkg, useVirtualDisplay = useVd, displayDpi = selectedDpi)
+            )
+            EngineRuntime.device.useVirtualDisplay = useVd
+            return pkg to useVd
+        }
+
+        btnSaveOpen.setOnClickListener {
+            val (pkg, useVd) = saveSheet()
+            dialog.dismiss()
+            if (useVd) {
+                binding.tvPreviewHint.text = "等待虚拟屏新画面..."
+                if (!EngineRuntime.device.isConnected()) EngineRuntime.device.bind()
+                lifecycleScope.launch(Dispatchers.Default) {
+                    val ok = EngineRuntime.device.launchFgoInVirtualDisplay(pkg, selectedDpi)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            if (ok) "虚拟屏幕已创建" else "虚拟屏创建失败，请查看实时日志",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        refreshStatus()
+                    }
+                }
+            } else {
+                Toast.makeText(this, "已切换为前台兼容模式", Toast.LENGTH_SHORT).show()
+                refreshStatus()
+            }
+        }
+
+        btnSaveOnly.setOnClickListener {
+            saveSheet()
+            Toast.makeText(this, "配置已保存", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+        }
+
+        btnRelease.setOnClickListener {
+            lifecycleScope.launch(Dispatchers.Default) {
+                EngineRuntime.device.releaseVirtualDisplay()
+                withContext(Dispatchers.Main) {
+                    binding.ivVirtualPreview.setImageDrawable(null)
+                    binding.tvPreviewHint.visibility = View.VISIBLE
+                    binding.tvPreviewHint.text = "请先在设备与游戏中准备后台虚拟屏"
+                    Toast.makeText(this@MainActivity, "运行屏幕已释放", Toast.LENGTH_SHORT).show()
+                    refreshStatus()
+                }
+            }
+            dialog.dismiss()
+        }
+
+        dialog.show()
+    }
+
     private fun setupSpinners() {
         val cfg = EngineRuntime.config
-        binding.spGamePackage.adapter = ArrayAdapter(
-            this, android.R.layout.simple_spinner_dropdown_item, cfg.gamePackages.map { it.first }
-        )
         binding.spChapter.adapter = ArrayAdapter(
             this, android.R.layout.simple_spinner_dropdown_item, cfg.chapters
         )
@@ -164,14 +267,6 @@ class MainActivity : AppCompatActivity() {
     private fun loadUiFromSettings() {
         val cfg = EngineRuntime.config
         val s = cfg.loadUserSettings()
-        binding.cbUseVirtualDisplay.isChecked = s.useVirtualDisplay
-        val pkgIdx = cfg.gamePackages.indexOfFirst { it.second == s.gamePackage }
-        if (pkgIdx >= 0) {
-            binding.spGamePackage.setSelection(pkgIdx)
-            binding.etCustomPackage.setText("")
-        } else {
-            binding.etCustomPackage.setText(s.gamePackage)
-        }
         binding.spChapter.setSelection(cfg.chapters.indexOf(s.freeQuestStartChapter).coerceAtLeast(0))
         binding.cbFqNonTargetRetreat.isChecked = s.freeQuestNonTargetRetreat
         binding.cbOrtPhaseTwo.isChecked = s.ortPhaseTwo
@@ -197,14 +292,8 @@ class MainActivity : AppCompatActivity() {
     private fun saveSettingsFromUi(silent: Boolean = false) {
         val cfg = EngineRuntime.config
         val cur = cfg.loadUserSettings()
-        val customPkg = binding.etCustomPackage.text.toString().trim()
-        val selectedPkg = if (customPkg.isNotEmpty()) customPkg else {
-            cfg.gamePackages.getOrElse(binding.spGamePackage.selectedItemPosition) { "" to "com.bilibili.fatego" }.second
-        }
         cfg.saveUserSettings(
             cur.copy(
-                gamePackage = selectedPkg,
-                useVirtualDisplay = binding.cbUseVirtualDisplay.isChecked,
                 freeQuestStartChapter = cfg.chapters.getOrElse(binding.spChapter.selectedItemPosition) { "冬木" },
                 freeQuestNonTargetRetreat = binding.cbFqNonTargetRetreat.isChecked,
                 ortPhaseTwo = binding.cbOrtPhaseTwo.isChecked,
@@ -230,25 +319,25 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        val prepareVdAction = View.OnClickListener {
-            saveSettingsFromUi(silent = true)
-            val s = EngineRuntime.config.loadUserSettings()
-            EngineRuntime.device.useVirtualDisplay = true
-            if (!EngineRuntime.device.isConnected()) EngineRuntime.device.bind()
-            lifecycleScope.launch(Dispatchers.Default) {
-                val ok = EngineRuntime.device.launchFgoInVirtualDisplay(s.gamePackage)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(
-                        this@MainActivity,
-                        if (ok) "已在 1280×720 虚拟屏启动游戏" else "虚拟屏启动失败，请查看下方实时日志",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    refreshStatus()
+        binding.btnDeviceGameHome.setOnClickListener { showDeviceGameSheet() }
+        binding.btnDeviceGameSettings.setOnClickListener { showDeviceGameSheet() }
+
+        // Screen tab left button: "设备与游戏" when idle, "释放虚拟屏" when active (Anxia-Android parity)
+        binding.btnDeviceOrRelease.setOnClickListener {
+            if (EngineRuntime.device.virtualDisplay.isActive) {
+                lifecycleScope.launch(Dispatchers.Default) {
+                    EngineRuntime.device.releaseVirtualDisplay()
+                    withContext(Dispatchers.Main) {
+                        binding.ivVirtualPreview.setImageDrawable(null)
+                        binding.tvPreviewHint.visibility = View.VISIBLE
+                        binding.tvPreviewHint.text = "请先在设备与游戏中准备后台虚拟屏"
+                        refreshStatus()
+                    }
                 }
+            } else {
+                showDeviceGameSheet()
             }
         }
-        binding.btnPrepareVdHome.setOnClickListener(prepareVdAction)
-        binding.btnPrepareVdScreen.setOnClickListener(prepareVdAction)
 
         binding.btnRefreshFrame.setOnClickListener {
             lifecycleScope.launch(Dispatchers.Default) {
@@ -256,7 +345,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Manual touch & swipe control on live virtual display preview (Anxia-Android LivePreview parity)
         var downX = 0f
         var downY = 0f
         binding.ivVirtualPreview.setOnTouchListener { v, event ->
@@ -274,13 +362,10 @@ class MainActivity : AppCompatActivity() {
                     val y1 = (downY / v.height * 720f).toInt().coerceIn(0, 719)
                     val x2 = (event.x / v.width * 1280f).toInt().coerceIn(0, 1279)
                     val y2 = (event.y / v.height * 720f).toInt().coerceIn(0, 719)
-                    val dist = kotlin.math.hypot((x2 - x1).toDouble(), (y2 - y1).toDouble())
+                    val dist = hypot((x2 - x1).toDouble(), (y2 - y1).toDouble())
                     lifecycleScope.launch(Dispatchers.Default) {
-                        if (dist > 25.0) {
-                            EngineRuntime.device.swipe(x1, y1, x2, y2, 280)
-                        } else {
-                            EngineRuntime.device.tap(x2, y2, jitterPx = 0)
-                        }
+                        if (dist > 25.0) EngineRuntime.device.swipe(x1, y1, x2, y2, 280)
+                        else EngineRuntime.device.tap(x2, y2, jitterPx = 0)
                     }
                     true
                 }
@@ -303,7 +388,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnSaveSettings.setOnClickListener { saveSettingsFromUi() }
-        binding.btnClearLogs.setOnClickListener { LogBus.clear() }
 
         binding.btnToggleOverlay.setOnClickListener {
             if (overlayRunning) {
@@ -336,7 +420,6 @@ class MainActivity : AppCompatActivity() {
                 refreshStatus()
             }
         }
-        // Live 16:9 VirtualDisplay preview loop (1.5 fps when on Screen tab)
         lifecycleScope.launch {
             while (isActive) {
                 if (binding.tabScreen.visibility == View.VISIBLE && EngineRuntime.device.virtualDisplay.isActive) {
@@ -358,18 +441,22 @@ class MainActivity : AppCompatActivity() {
         val dev = EngineRuntime.device
         val sm = EngineRuntime.stateMachine
         val activeMode = EngineRuntime.config.loadUserSettings().runMode
+        val vdActive = dev.virtualDisplay.isActive
+
         binding.tvStatsSummary.text = "已完成 ${sm.completedRuns} 局 · 掉落 ${sm.dropCount} 件"
         binding.tvShizukuBadge.text = when {
             !dev.isShizukuAvailable() -> "Shizuku 状态: 未运行（请先启动 Shizuku）"
             !dev.hasPermission() -> "Shizuku 状态: 已运行，未授权（请到设置中授权）"
-            else -> "Shizuku 状态: 已连接 · 免 Root 就绪"
+            else -> "Shizuku 状态: 已连接 · Root 降权 Shell 就绪"
         }
-        binding.tvScreenState.text = if (dev.virtualDisplay.isActive) {
+        binding.tvScreenState.text = if (vdActive) {
             "运行屏幕：1280×720 虚拟屏 (ID=${dev.virtualDisplay.displayId})"
         } else {
             "运行屏幕：未创建"
         }
-        // Sync home task card buttons with live running state
+        binding.btnDeviceOrRelease.text = if (vdActive) "释放虚拟屏" else "设备与游戏"
+        binding.tvScreenReadyBadge.text = if (vdActive) "已就绪" else "未创建"
+
         for (i in 0 until binding.llTaskList.childCount) {
             val card = binding.llTaskList.getChildAt(i) as? MaterialCardView ?: continue
             val row = card.getChildAt(0) as? LinearLayout ?: continue

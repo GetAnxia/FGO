@@ -3,13 +3,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F6F5FA"
+    android:background="?attr/colorSurface"
     android:orientation="vertical">
 
-    <!-- Top Header -->
+    <!-- Top Header (Anxia-Android style) -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="56dp"
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp">
 
@@ -18,8 +18,8 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="FGO Auto / 主页"
-            android:textColor="#1C1B1F"
+            android:text="FGO / 主页"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -28,7 +28,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="就绪"
-            android:textColor="#6750A4"
+            android:textColor="?attr/colorPrimary"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -57,9 +57,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="10dp"
-                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainer"
                     app:cardCornerRadius="16dp"
-                    app:cardElevation="1dp">
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -71,8 +72,8 @@
                             android:id="@+id/tvStatsSummary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="已完成 0 局 · 掉落 0 件 · 吃苹果 0 次"
-                            android:textColor="#1C1B1F"
+                            android:text="已完成 0 局 · 掉落 0 件"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
@@ -82,26 +83,27 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="Shizuku 状态: 检测中..."
-                            android:textColor="#49454F"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 任务列表容器（动态生成 7 大模式卡片，类似 Anxia 脚本列表） -->
+                <!-- 7 大任务模式卡片列表 -->
                 <LinearLayout
                     android:id="@+id/llTaskList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
 
-                <!-- 底部运行屏幕状态卡片 -->
+                <!-- 底部运行屏幕状态卡片 (Anxia-Android 主页底部) -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainer"
                     app:cardCornerRadius="16dp"
-                    app:cardElevation="1dp">
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -116,20 +118,21 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="运行屏幕：未创建"
-                            android:textColor="#1C1B1F"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="14sp" />
 
-                        <Button
-                            android:id="@+id/btnPrepareVdHome"
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDeviceGameHome"
+                            style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="准备虚拟屏" />
+                            android:text="设备与游戏" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
         </ScrollView>
 
-        <!-- ==================== TAB 2: 画面 ==================== -->
+        <!-- ==================== TAB 2: 画面 (1:1 复刻 Anxia-Android 画面页) ==================== -->
         <ScrollView
             android:id="@+id/tabScreen"
             android:layout_width="match_parent"
@@ -142,13 +145,14 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- 16:9 虚拟屏实时预览画布 -->
+                <!-- 16:9 虚拟屏实时预览容器 -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
-                    android:layout_height="210dp"
-                    app:cardBackgroundColor="#E8E4F0"
+                    android:layout_height="205dp"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
                     app:cardCornerRadius="16dp"
-                    app:cardElevation="1dp">
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
                     <FrameLayout
                         android:layout_width="match_parent"
@@ -165,71 +169,13 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
-                            android:text="请先点击下方「准备虚拟屏」启动后台虚拟屏"
-                            android:textColor="#49454F"
+                            android:text="请先在设备与游戏中准备后台虚拟屏"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="13sp" />
                     </FrameLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- 手动控制开关 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="手动控制（开启后可直接点击上方预览画面操作 FGO）"
-                        android:textColor="#1C1B1F"
-                        android:textSize="13sp" />
-
-                    <com.google.android.material.switchmaterial.SwitchMaterial
-                        android:id="@+id/swManualControl"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
-                </LinearLayout>
-
-                <!-- 3 个快捷操作按钮 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/btnPrepareVdScreen"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="准备虚拟屏"
-                        android:textSize="12sp" />
-
-                    <Button
-                        android:id="@+id/btnRefreshFrame"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginHorizontal="6dp"
-                        android:layout_weight="1"
-                        android:text="截图刷新"
-                        android:textSize="12sp" />
-
-                    <Button
-                        android:id="@+id/btnToggleOverlay"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="开启悬浮球"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-                <!-- 实时日志 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -241,33 +187,98 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:text="手动控制"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="15sp" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/swManualControl"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <!-- 三个圆角描边按钮：设备与游戏(或释放虚拟屏) / 截图 / 悬浮球 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDeviceOrRelease"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="46dp"
+                        android:layout_weight="1"
+                        android:text="设备与游戏"
+                        android:textSize="12sp"
+                        app:cornerRadius="12dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRefreshFrame"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="46dp"
+                        android:layout_marginHorizontal="8dp"
+                        android:layout_weight="1"
+                        android:text="截图"
+                        android:textSize="12sp"
+                        app:cornerRadius="12dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnToggleOverlay"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="46dp"
+                        android:layout_weight="1"
+                        android:text="开启悬浮球"
+                        android:textSize="12sp"
+                        app:cornerRadius="12dp" />
+                </LinearLayout>
+
+                <!-- 实时日志标题栏（右侧显示 未创建 / 已就绪） -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:text="实时日志"
-                        android:textColor="#6750A4"
+                        android:textColor="?attr/colorPrimary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
-                    <Button
-                        android:id="@+id/btnClearLogs"
-                        style="?android:attr/buttonBarButtonStyle"
+                    <TextView
+                        android:id="@+id/tvScreenReadyBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="清空" />
+                        android:text="未创建"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="12sp" />
                 </LinearLayout>
 
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
-                    android:layout_height="240dp"
-                    app:cardBackgroundColor="#FFFFFF"
+                    android:layout_height="260dp"
+                    android:layout_marginTop="8dp"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLowest"
                     app:cardCornerRadius="14dp"
-                    app:cardElevation="1dp">
+                    app:cardElevation="0dp"
+                    app:strokeColor="?attr/colorOutlineVariant"
+                    app:strokeWidth="1dp">
 
                     <TextView
                         android:id="@+id/tvLogs"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:fontFamily="monospace"
-                        android:padding="10dp"
-                        android:textColor="#1C1B1F"
+                        android:padding="12dp"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="11sp" />
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
@@ -292,9 +303,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainer"
                     app:cardCornerRadius="16dp"
-                    app:cardElevation="1dp">
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -306,54 +318,44 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="设备与环境"
-                            android:textColor="#6750A4"
+                            android:textColor="?attr/colorPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
-                        <Button
-                            android:id="@+id/btnAuthShizuku"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="授权并连接 Shizuku" />
+                            android:orientation="horizontal">
 
-                        <CheckBox
-                            android:id="@+id/cbUseVirtualDisplay"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:text="启用 1280×720 后台虚拟屏模式" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnAuthShizuku"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="授权 Shizuku" />
 
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="游戏版本 / 包名："
-                            android:textSize="13sp" />
-
-                        <Spinner
-                            android:id="@+id/spGamePackage"
-                            android:layout_width="match_parent"
-                            android:layout_height="44dp" />
-
-                        <EditText
-                            android:id="@+id/etCustomPackage"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:hint="可选：自定义包名（渠道服/双开分身）"
-                            android:singleLine="true"
-                            android:textSize="13sp" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnDeviceGameSettings"
+                                style="@style/Widget.Material3.Button.TonalButton"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:layout_weight="1"
+                                android:text="设备与游戏" />
+                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 卡片 2: 任务与补体力（对齐桌面 FGO_AI） -->
+                <!-- 卡片 2: 任务与补体力 -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainer"
                     app:cardCornerRadius="16dp"
-                    app:cardElevation="1dp">
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -365,7 +367,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="任务与补体力"
-                            android:textColor="#6750A4"
+                            android:textColor="?attr/colorPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -378,7 +380,8 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="自由关卡起点：" />
+                                android:text="自由关卡起点："
+                                android:textColor="?attr/colorOnSurface" />
 
                             <Spinner
                                 android:id="@+id/spChapter"
@@ -418,7 +421,8 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="苹果额度（填 0 表示不使用）："
+                            android:text="苹果额度（金 / 银 / 青铜 / 赤铜，填 0 不使用）："
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp" />
 
                         <LinearLayout
@@ -472,7 +476,8 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="开局冷却(秒):" />
+                                android:text="开局冷却(秒):"
+                                android:textColor="?attr/colorOnSurface" />
 
                             <EditText
                                 android:id="@+id/etStartCooldown"
@@ -485,7 +490,8 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
-                                android:text="匹配阈值:" />
+                                android:text="匹配阈值:"
+                                android:textColor="?attr/colorOnSurface" />
 
                             <EditText
                                 android:id="@+id/etThreshold"
@@ -502,9 +508,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainer"
                     app:cardCornerRadius="16dp"
-                    app:cardElevation="1dp">
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -516,7 +523,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="战斗、助战与掉落停止"
-                            android:textColor="#6750A4"
+                            android:textColor="?attr/colorPrimary"
                             android:textSize="15sp"
                             android:textStyle="bold" />
 
@@ -573,7 +580,7 @@
                             android:text="凶骨=30,英雄之证=20"
                             android:textSize="13sp" />
 
-                        <Button
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSaveSettings"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -590,6 +597,5 @@
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#FFFFFF"
         app:menu="@menu/bottom_nav_menu" />
 </LinearLayout>

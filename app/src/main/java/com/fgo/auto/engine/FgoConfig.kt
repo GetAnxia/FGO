@@ -29,6 +29,7 @@ data class UserSettings(
     // 设备与虚拟屏
     val gamePackage: String = "com.bilibili.fatego",
     val useVirtualDisplay: Boolean = true,
+    val displayDpi: Int = 240,
 
     // 模式与循环
     val runMode: RunMode = RunMode.INFINITE_FARM,
@@ -177,6 +178,7 @@ class FgoConfig(private val context: Context) {
         return UserSettings(
             gamePackage = prefs.getString("game_package", "com.bilibili.fatego") ?: "com.bilibili.fatego",
             useVirtualDisplay = prefs.getBoolean("use_virtual_display", true),
+            displayDpi = prefs.getInt("display_dpi", 240),
             runMode = mode,
             maxRuns = prefs.getInt("max_runs", 0),
             stopAfterVictory = prefs.getBoolean("stop_after_victory", false),
@@ -213,6 +215,7 @@ class FgoConfig(private val context: Context) {
         prefs.edit()
             .putString("game_package", s.gamePackage)
             .putBoolean("use_virtual_display", s.useVirtualDisplay)
+            .putInt("display_dpi", s.displayDpi)
             .putString("run_mode", s.runMode.name)
             .putInt("max_runs", s.maxRuns)
             .putBoolean("stop_after_victory", s.stopAfterVictory)
