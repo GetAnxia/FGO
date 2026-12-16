@@ -225,8 +225,10 @@ async def upload_images(session_id: str = Form(...), files: List[UploadFile] = F
             "image_id": iid,
             "name": s["images"][iid]["name"],
             "url": f"/tool/annotator/api/images/{session_id}/{iid}",
+            "width": 1280,
+            "height": 720,
         })
-    return {"ok": True, "images": added}
+    return {"code": "ok", "ok": True, "images": added}
 
 
 @app.get("/tool/annotator/api/images")
@@ -237,11 +239,13 @@ def list_images(session_id: str = Query(...)):
             "image_id": iid,
             "name": s["images"][iid]["name"],
             "url": f"/tool/annotator/api/images/{session_id}/{iid}",
+            "width": 1280,
+            "height": 720,
         }
         for iid in s["order"]
         if iid in s["images"]
     ]
-    return {"session_id": session_id, "images": res}
+    return {"code": "ok", "session_id": session_id, "images": res}
 
 
 @app.get("/tool/annotator/api/images/{session_id}/{image_id}")
@@ -401,14 +405,17 @@ def emulator_capture(body: Dict[str, Any]):
         raise HTTPException(status_code=500, detail="ADB capture failed")
     png = _normalize_png(p.stdout)
     iid = uuid.uuid4().hex[:12]
-    s["images"][iid] = {"id": iid, "name": f"capture_{len(s['order'])+1}.png", "bytes": png}
+    name = f"capture_{len(s['order'])+1}.png"
+    s["images"][iid] = {"id": iid, "name": name, "bytes": png}
     s["order"].append(iid)
-    return {
-        "ok": True,
+    img_obj = {
         "image_id": iid,
-        "name": s["images"][iid]["name"],
+        "name": name,
         "url": f"/tool/annotator/api/images/{sid}/{iid}",
+        "width": 1280,
+        "height": 720,
     }
+    return {"code": "ok", "ok": True, "image": img_obj, **img_obj}
 
 
 @app.post("/tool/annotator/api/rules/test")
