@@ -91,13 +91,13 @@ def get_rules_schema():
 def create_session():
     sid = uuid.uuid4().hex
     _get_session(sid)
-    return {"code": "ok", "session_id": sid}
+    return {"code": "ok", "session_id": sid, "session": {"session_id": sid}}
 
 
 @app.get("/tool/annotator/api/session/{session_id}")
 def get_session(session_id: str):
     s = _get_session(session_id)
-    return {"session_id": session_id, "image_count": len(s["order"]), "emulator": s["emulator"]}
+    return {"code": "ok", "session": {"session_id": session_id, "image_count": len(s["order"]), "emulator": s["emulator"]}}
 
 
 @app.delete("/tool/annotator/api/session/{session_id}")
