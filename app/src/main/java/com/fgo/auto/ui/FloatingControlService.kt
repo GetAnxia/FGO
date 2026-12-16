@@ -305,6 +305,52 @@ class FloatingControlService : Service() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
+            var downX = 0f
+            var downY = 0f
+            setOnTouchListener { v, event ->
+                if (!EngineRuntime.device.virtualDisplay.isActive || v.width <= 0 || v.height <= 0) {
+                    return@setOnTouchListener false
+                }
+                // Compute actual 16:9 drawn rect inside fitCenter ImageView
+                val vw = v.width.toFloat()
+                val vh = v.height.toFloat()
+                val targetRatio = 1280f / 720f
+                val drawW: Float
+                val drawH: Float
+                val offX: Float
+                val offY: Float
+                if (vw / vh > targetRatio) {
+                    drawH = vh
+                    drawW = vh * targetRatio
+                    offX = (vw - drawW) / 2f
+                    offY = 0f
+                } else {
+                    drawW = vw
+                    drawH = vw / targetRatio
+                    offX = 0f
+                    offY = (vh - drawH) / 2f
+                }
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        downX = event.x
+                        downY = event.y
+                        true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        val x1 = ((downX - offX) / drawW * 1280f).toInt().coerceIn(0, 1279)
+                        val y1 = ((downY - offY) / drawH * 720f).toInt().coerceIn(0, 719)
+                        val x2 = ((event.x - offX) / drawW * 1280f).toInt().coerceIn(0, 1279)
+                        val y2 = ((event.y - offY) / drawH * 720f).toInt().coerceIn(0, 719)
+                        val dist = kotlin.math.hypot((x2 - x1).toDouble(), (y2 - y1).toDouble())
+                        scope.launch(Dispatchers.Default) {
+                            if (dist > 25.0) EngineRuntime.device.swipe(x1, y1, x2, y2, 280)
+                            else EngineRuntime.device.tap(x2, y2, jitterPx = 0)
+                        }
+                        true
+                    }
+                    else -> true
+                }
+            }
         }
         tvPanelPreviewHint = TextView(this).apply {
             text = "尚未创建后台虚拟屏"
