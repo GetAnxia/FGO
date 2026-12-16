@@ -149,6 +149,16 @@ class StateMachine(
 
         val now = System.currentTimeMillis()
 
+        // Priority 0: Native 1280x720 MaaFgo anchor checks (zero-scaling lossless accuracy)
+        if (maaPipeline != null) {
+            val supportTitle = maaPipeline.matchNodeByName(frame, "助战选择-界面标题锚点")
+            if (supportTitle != null) {
+                LogBus.i("MaaFgo 原生锚点命中 [助战选择] -> 执行助战筛选")
+                supportHandler.handleSupportScreen(frame, settings)
+                return true
+            }
+        }
+
         // FGO-py / BBchannel style priority ordering:
         // Core battle/support/party/refill/result rules first; generic popup_close last with stricter threshold.
         val orderedRules = config.rules.sortedBy { r ->
