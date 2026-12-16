@@ -156,12 +156,19 @@ class ShizukuController(private val context: Context) {
     }
 
     suspend fun tap(x1280: Int, y720: Int, jitterPx: Int = 5) {
-        val svc = shellService ?: return
         val jx = if (jitterPx > 0) Random.nextInt(-jitterPx, jitterPx + 1) else 0
         val jy = if (jitterPx > 0) Random.nextInt(-jitterPx, jitterPx + 1) else 0
         val tx = (x1280 + jx).coerceIn(0, 1279)
         val ty = (y720 + jy).coerceIn(0, 719)
 
+        if (useVirtualDisplay && virtualDisplay.isActive) {
+            if (sendDaemonTap(tx.toFloat(), ty.toFloat())) {
+                delay(Random.nextLong(50, 100))
+                return
+            }
+        }
+
+        val svc = shellService ?: return
         val cmd = if (useVirtualDisplay && virtualDisplay.isActive) {
             "input -d ${virtualDisplay.displayId} tap $tx $ty"
         } else {
@@ -178,9 +185,16 @@ class ShizukuController(private val context: Context) {
     }
 
     suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int = 320) {
-        val svc = shellService ?: return
         val dur = (durationMs + Random.nextInt(-25, 35)).coerceAtLeast(80)
 
+        if (useVirtualDisplay && virtualDisplay.isActive) {
+            if (sendDaemonSwipe(x1.toFloat(), y1.toFloat(), x2.toFloat(), y2.toFloat(), dur)) {
+                delay(Random.nextLong(100, 180))
+                return
+            }
+        }
+
+        val svc = shellService ?: return
         val cmd = if (useVirtualDisplay && virtualDisplay.isActive) {
             "input -d ${virtualDisplay.displayId} swipe $x1 $y1 $x2 $y2 $dur"
         } else {
@@ -195,5 +209,42 @@ class ShizukuController(private val context: Context) {
             LogBus.i("滑动失败: ${e.message}")
         }
         delay(Random.nextLong(120, 220))
+    }
+
+    private fun sendDaemonTap(x: Float, y: Float): Boolean {
+        return try {
+            java.net.Socket("127.0.0.1", ShellVdMain.PORT).use { sock ->
+                sock.soTimeout = 1500
+                val dos = java.io.DataOutputStream(sock.getOutputStream())
+                val dis = java.io.DataInputStream(sock.getInputStream())
+                dos.writeUTF("TAP")
+                dos.writeFloat(x)
+                dos.writeFloat(y)
+                dos.flush()
+                dis.readInt() == 0
+            }
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun sendDaemonSwipe(x1: Float, y1: Float, x2: Float, y2: Float, dur: Int): Boolean {
+        return try {
+            java.net.Socket("127.0.0.1", ShellVdMain.PORT).use { sock ->
+                sock.soTimeout = 2500
+                val dos = java.io.DataOutputStream(sock.getOutputStream())
+                val dis = java.io.DataInputStream(sock.getInputStream())
+                dos.writeUTF("SWIPE")
+                dos.writeFloat(x1)
+                dos.writeFloat(y1)
+                dos.writeFloat(x2)
+                dos.writeFloat(y2)
+                dos.writeInt(dur)
+                dos.flush()
+                dis.readInt() == 0
+            }
+        } catch (_: Throwable) {
+            false
+        }
     }
 }

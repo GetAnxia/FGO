@@ -130,12 +130,30 @@ class StateMachine(
     private suspend fun processFrame(frame: Mat, settings: UserSettings): Boolean {
         val now = System.currentTimeMillis()
 
-        for (rule in config.rules) {
+        // FGO-py / BBchannel style priority ordering:
+        // Core battle/support/party/refill/result rules first; generic popup_close last with stricter threshold.
+        val orderedRules = config.rules.sortedBy { r ->
+            when {
+                r.action in setOf("battle", "battle_attack", "command_cards") -> 0
+                r.action in setOf("support", "refill", "defeat") -> 1
+                r.name in setOf("party_start", "quest_repeat_continue", "loot_next", "result_next") -> 2
+                r.name.contains("popup_close") || r.name.contains("notice_close") -> 9
+                else -> 5
+            }
+        }
+
+        for (rule in orderedRules) {
             if (rule.detectOnly) continue
             val lastHit = ruleCooldownMap[rule.name] ?: 0L
             if (now - lastHit < (rule.cooldown * 1000).toLong()) continue
 
-            val res = matcher.matchRule(frame, rule)
+            val effectiveRule = if (rule.name.contains("popup_close")) {
+                rule.copy(threshold = maxOf(rule.threshold, 0.90))
+            } else {
+                rule
+            }
+
+            val res = matcher.matchRule(frame, effectiveRule)
             if (!res.matched) continue
 
             ruleCooldownMap[rule.name] = now

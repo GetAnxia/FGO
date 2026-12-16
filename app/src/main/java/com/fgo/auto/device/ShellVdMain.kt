@@ -102,6 +102,23 @@ object ShellVdMain {
                             dos.writeInt(rc)
                             dos.flush()
                         }
+                        "TAP" -> {
+                            val x = dis.readFloat()
+                            val y = dis.readFloat()
+                            injectTap(x, y)
+                            dos.writeInt(0)
+                            dos.flush()
+                        }
+                        "SWIPE" -> {
+                            val x1 = dis.readFloat()
+                            val y1 = dis.readFloat()
+                            val x2 = dis.readFloat()
+                            val y2 = dis.readFloat()
+                            val dur = dis.readInt()
+                            injectSwipe(x1, y1, x2, y2, dur)
+                            dos.writeInt(0)
+                            dos.flush()
+                        }
                         "QUIT" -> {
                             dos.writeUTF("OK")
                             dos.flush()
@@ -307,6 +324,56 @@ object ShellVdMain {
         } catch (_: Throwable) {
             -1
         }
+    }
+
+    @SuppressLint("PrivateApi")
+    private fun injectMotion(action: Int, downTime: Long, eventTime: Long, x: Float, y: Float) {
+        try {
+            val ev = android.view.MotionEvent.obtain(
+                downTime, eventTime, action, x, y, 0
+            )
+            ev.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+            // Bind MotionEvent strictly to our VirtualDisplay ID (Android 10+ hidden API)
+            try {
+                ev.javaClass.getMethod("setDisplayId", Int::class.javaPrimitiveType)
+                    .invoke(ev, vdDisplayId)
+            } catch (_: Throwable) {
+            }
+            val imClass = try {
+                Class.forName("android.hardware.input.InputManagerGlobal")
+            } catch (_: Throwable) {
+                Class.forName("android.hardware.input.InputManager")
+            }
+            val im = imClass.getMethod("getInstance").invoke(null)
+            im.javaClass.getMethod(
+                "injectInputEvent",
+                android.view.InputEvent::class.java,
+                Int::class.javaPrimitiveType
+            ).invoke(im, ev, 0)
+            ev.recycle()
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun injectTap(x: Float, y: Float) {
+        val now = SystemClock.uptimeMillis()
+        injectMotion(android.view.MotionEvent.ACTION_DOWN, now, now, x, y)
+        SystemClock.sleep(45)
+        injectMotion(android.view.MotionEvent.ACTION_UP, now, SystemClock.uptimeMillis(), x, y)
+    }
+
+    private fun injectSwipe(x1: Float, y1: Float, x2: Float, y2: Float, durationMs: Int) {
+        val steps = (durationMs / 16).coerceIn(6, 30)
+        val downTime = SystemClock.uptimeMillis()
+        injectMotion(android.view.MotionEvent.ACTION_DOWN, downTime, downTime, x1, y1)
+        for (i in 1..steps) {
+            SystemClock.sleep((durationMs / steps).toLong().coerceAtLeast(8))
+            val t = i.toFloat() / steps
+            val cx = x1 + (x2 - x1) * t
+            val cy = y1 + (y2 - y1) * t
+            injectMotion(android.view.MotionEvent.ACTION_MOVE, downTime, SystemClock.uptimeMillis(), cx, cy)
+        }
+        injectMotion(android.view.MotionEvent.ACTION_UP, downTime, SystemClock.uptimeMillis(), x2, y2)
     }
 
     private fun cleanup() {
