@@ -112,7 +112,10 @@ class ShizukuShellService : IShellService.Stub() {
 
         val target = resolved ?: "$packageName/jp.delightworks.Fgo.player.AndroidPlugin"
         return if (displayId > 0) {
-            execCommand("am start --display $displayId -n $target --activity-brought-to-front")
+            // Stop existing primary-display task so Android launches a fresh instance strictly on the virtual display
+            execCommand("am force-stop $packageName")
+            Thread.sleep(250)
+            execCommand("am start --display $displayId -n $target")
         } else {
             execCommand("am start -n $target")
         }

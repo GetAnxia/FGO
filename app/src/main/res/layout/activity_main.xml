@@ -208,31 +208,43 @@
                         android:id="@+id/btnDeviceOrRelease"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="46dp"
+                        android:layout_height="44dp"
                         android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingHorizontal="4dp"
+                        android:singleLine="true"
                         android:text="设备与游戏"
-                        android:textSize="12sp"
+                        android:textSize="11sp"
                         app:cornerRadius="12dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnRefreshFrame"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="46dp"
-                        android:layout_marginHorizontal="8dp"
+                        android:layout_height="44dp"
+                        android:layout_marginHorizontal="6dp"
                         android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingHorizontal="4dp"
+                        android:singleLine="true"
                         android:text="截图"
-                        android:textSize="12sp"
+                        android:textSize="11sp"
                         app:cornerRadius="12dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnToggleOverlay"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="46dp"
+                        android:layout_height="44dp"
                         android:layout_weight="1"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingHorizontal="4dp"
+                        android:singleLine="true"
                         android:text="开启悬浮球"
-                        android:textSize="12sp"
+                        android:textSize="11sp"
                         app:cornerRadius="12dp" />
                 </LinearLayout>
 
