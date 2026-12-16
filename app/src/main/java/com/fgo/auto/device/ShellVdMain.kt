@@ -65,7 +65,7 @@ object ShellVdMain {
         val dpi = args.getOrNull(2)?.toIntOrNull() ?: 240
 
         try {
-            val reader = ImageReader.newInstance(vdWidth, vdHeight, PixelFormat.RGBA_8888, 2)
+            val reader = ImageReader.newInstance(vdWidth, vdHeight, PixelFormat.RGBA_8888, 4)
             imageReader = reader
             vdDisplayId = createViaVdm(reader.surface, vdWidth, vdHeight, dpi)
         } catch (e: Throwable) {
@@ -230,8 +230,8 @@ object ShellVdMain {
             val finalBmp = if (rowPadding > 0) {
                 Bitmap.createBitmap(bmp, 0, 0, vdWidth, vdHeight).also { bmp.recycle() }
             } else bmp
-            val out = ByteArrayOutputStream(128 * 1024)
-            finalBmp.compress(Bitmap.CompressFormat.JPEG, 85, out)
+            val out = ByteArrayOutputStream(64 * 1024)
+            finalBmp.compress(Bitmap.CompressFormat.JPEG, 65, out)
             finalBmp.recycle()
             out.toByteArray()
         } catch (_: Throwable) {

@@ -432,7 +432,7 @@ class MainActivity : AppCompatActivity() {
                         binding.tvPreviewHint.visibility = View.GONE
                     }
                 }
-                delay(650)
+                delay(900)
             }
         }
     }
