@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import json
 import os
@@ -308,21 +309,56 @@ def crop_save(req: CropSaveReq):
     return {"ok": True, "path": req.save_path}
 
 
+def _detect_adb_serial(preferred: str = "") -> str:
+    if preferred:
+        subprocess.run(["adb", "connect", preferred], capture_output=True, timeout=5)
+    p = subprocess.run(["adb", "devices"], capture_output=True, timeout=5)
+    lines = p.stdout.decode("utf-8", errors="ignore").splitlines()[1:]
+    devs = [ln.split()[0] for ln in lines if ln.strip() and "\tdevice" in ln]
+    if devs:
+        return devs[0]
+    for port in ("127.0.0.1:16384", "127.0.0.1:5555", "127.0.0.1:7555", "127.0.0.1:16416"):
+        subprocess.run(["adb", "connect", port], capture_output=True, timeout=3)
+    p2 = subprocess.run(["adb", "devices"], capture_output=True, timeout=5)
+    lines2 = p2.stdout.decode("utf-8", errors="ignore").splitlines()[1:]
+    devs2 = [ln.split()[0] for ln in lines2 if ln.strip() and "\tdevice" in ln]
+    return devs2[0] if devs2 else ""
+
+
+def _capture_jpeg_1280x720(serial: str) -> Optional[bytes]:
+    cmd = ["adb"]
+    if serial:
+        cmd += ["-s", serial]
+    cmd += ["exec-out", "screencap", "-p"]
+    p = subprocess.run(cmd, capture_output=True, timeout=8)
+    if not p.stdout:
+        return None
+    arr = np.frombuffer(p.stdout, dtype=np.uint8)
+    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if img is None:
+        return None
+    if img.shape[1] != 1280 or img.shape[0] != 720:
+        img = cv2.resize(img, (1280, 720), interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(".jpg", img, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
+    return buf.tobytes() if ok else None
+
+
 @app.get("/tool/annotator/api/emulator/status")
 def emulator_status(session_id: str = Query(...)):
     s = _get_session(session_id)
-    return {"session_id": session_id, "running": s["emulator"]["running"], "serial": s["emulator"]["serial"]}
+    return {"code": "ok", "session_id": session_id, "running": s["emulator"]["running"], "serial": s["emulator"]["serial"]}
 
 
 @app.post("/tool/annotator/api/emulator/start")
 def emulator_start(body: Dict[str, Any]):
     sid = str(body.get("session_id", ""))
-    serial = str(body.get("serial", "")).strip()
+    serial = _detect_adb_serial(str(body.get("serial", "")).strip())
+    fps = max(1, min(10, int(body.get("frame_rate", 2))))
     s = _get_session(sid)
-    if serial:
-        subprocess.run(["adb", "connect", serial], capture_output=True, timeout=8)
-    s["emulator"] = {"running": True, "serial": serial}
-    return {"ok": True, "running": True, "serial": serial}
+    if not serial:
+        raise HTTPException(status_code=400, detail="未检测到在线模拟器，请确认模拟器已启动并开启 ADB 调试")
+    s["emulator"] = {"running": True, "serial": serial, "frame_rate": fps}
+    return {"code": "ok", "running": True, "serial": serial, "frame_rate": fps}
 
 
 @app.post("/tool/annotator/api/emulator/stop")
@@ -330,7 +366,7 @@ def emulator_stop(body: Dict[str, Any]):
     sid = str(body.get("session_id", ""))
     s = _get_session(sid)
     s["emulator"]["running"] = False
-    return {"ok": True, "running": False}
+    return {"code": "ok", "running": False}
 
 
 @app.post("/tool/annotator/api/emulator/capture")
@@ -378,10 +414,19 @@ def test_rule(body: Dict[str, Any]):
 @app.websocket("/tool/annotator/ws/{session_id}")
 async def ws_endpoint(websocket: WebSocket, session_id: str):
     await websocket.accept()
+    s = _get_session(session_id)
     try:
         while True:
-            await websocket.receive_text()
-    except WebSocketDisconnect:
+            if s["emulator"].get("running"):
+                serial = s["emulator"].get("serial", "")
+                fps = max(1, min(10, int(s["emulator"].get("frame_rate", 2))))
+                frame = await asyncio.to_thread(_capture_jpeg_1280x720, serial)
+                if frame:
+                    await websocket.send_bytes(frame)
+                await asyncio.sleep(1.0 / fps)
+            else:
+                await asyncio.sleep(0.4)
+    except (WebSocketDisconnect, RuntimeError):
         pass
 
 

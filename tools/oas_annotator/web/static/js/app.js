@@ -2035,6 +2035,15 @@
     Utils: "工具",
     WantedQuests: "悬赏封印",
     WeeklyTrifles: "每周琐事",
+    Main: "主页面",
+    ChaldeaGate: "迦勒底之门",
+    Interlude: "幕间物语",
+    Strengthen: "强化任务",
+    Advanced: "进阶关卡",
+    Daily: "每日任务",
+    Battle: "战斗与结算",
+    SupportRefill: "助战与苹果",
+    FreeStory: "自由本与主线",
   };
 
   function createBreadcrumbSelect(values, selected, placeholder) {
