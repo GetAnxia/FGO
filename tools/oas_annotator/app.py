@@ -46,7 +46,12 @@ FGO_TASKS = [
 TASK_LABELS = dict(FGO_TASKS)
 
 for _t, _ in FGO_TASKS:
-    (TASKS_DIR / _t / "res").mkdir(parents=True, exist_ok=True)
+    _res_dir = TASKS_DIR / _t / "res"
+    _res_dir.mkdir(parents=True, exist_ok=True)
+    for _jf in ("image.json", "ocr.json", "click.json", "swipe.json"):
+        _jp = _res_dir / _jf
+        if not _jp.exists():
+            _jp.write_text("[]", encoding="utf-8")
 
 VISION = VisionEngine(hotfix_dir=str(HOTFIX_DIR))
 SESSIONS: Dict[str, Dict[str, Any]] = {}
@@ -157,7 +162,7 @@ def create_rule_source(req: SourceCreateReq):
     if not fpath.exists():
         fpath.write_text("[]", encoding="utf-8")
     rel = str(fpath.relative_to(TASKS_DIR)).replace("\\", "/")
-    return {"code": "ok", "base_dir": req.dir_path, "file_name": fname, "path": rel}
+    return {"code": "ok", "base_dir": req.dir_path, "file_name": fname, "file": rel, "path": rel}
 
 
 class SourceDeleteReq(BaseModel):
