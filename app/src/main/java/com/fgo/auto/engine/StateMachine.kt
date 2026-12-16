@@ -128,6 +128,16 @@ class StateMachine(
     }
 
     private suspend fun processFrame(frame: Mat, settings: UserSettings): Boolean {
+        // Dedicated high-speed loops for Lottery Box & Friend Point Gacha (MaaFgo / FGO-py style)
+        if (settings.runMode == RunMode.LOTTERY_BOX) {
+            handleLotteryBoxStep()
+            return true
+        }
+        if (settings.runMode == RunMode.FRIEND_GACHA) {
+            handleFriendGachaStep()
+            return true
+        }
+
         val now = System.currentTimeMillis()
 
         // FGO-py / BBchannel style priority ordering:
@@ -220,6 +230,11 @@ class StateMachine(
                         checkDropStop(frame, settings)
                     }
                     tapRule(rule, res.centerX, res.centerY)
+                    // FGO-py style fast multi-tap on post-battle / result screens to skip animations
+                    if (rule.name.startsWith("post_battle") || rule.name == "result_next") {
+                        delay(180)
+                        tapRule(rule, res.centerX, res.centerY)
+                    }
                     return true
                 }
             }
@@ -269,6 +284,33 @@ class StateMachine(
             dropCount++
             LogBus.i("结算页检测到掉落 [$matName]（累计 $dropCount/${settings.dropStopTargetCount}）")
         }
+    }
+
+    /**
+     * MaaFgo / FGO-py style 1280x720 Lottery Box rapid opener.
+     */
+    private suspend fun handleLotteryBoxStep() {
+        // Tap 10x / 100x draw button area (left-center in 1280x720)
+        device.tap(410, 445, jitterPx = 12)
+        delay(220)
+        // Tap neutral area to speed up reward popup
+        device.tap(410, 445, jitterPx = 12)
+        delay(220)
+    }
+
+    /**
+     * MaaFgo / FGO-py style 1280x720 Friend Point Gacha loop.
+     */
+    private suspend fun handleFriendGachaStep() {
+        // 1. Tap 10x summon / continue summon button
+        device.tap(760, 650, jitterPx = 10)
+        delay(350)
+        // 2. Tap confirm "决定" dialog button
+        device.tap(840, 560, jitterPx = 8)
+        delay(450)
+        // 3. Fast tap top-right to skip summon animation
+        device.tap(1120, 120, jitterPx = 12)
+        delay(350)
     }
 
     private suspend fun tapRule(rule: TemplateRule, matchX: Int, matchY: Int) {
