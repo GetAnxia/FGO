@@ -394,7 +394,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Lock preview card strictly to exact 16:9 aspect ratio so SurfaceView touch coordinates have 0px drift
+        // Lock preview card strictly to exact 16:9 aspect ratio AND set SurfaceView buffer to exact 1280x720
+        // Eliminates right/bottom black bars so both PixelCopy OpenCV matching and manual touch have 0px drift!
+        binding.svVirtualPreview.holder.setFixedSize(1280, 720)
         binding.cardPreviewContainer.post {
             val w = binding.cardPreviewContainer.width
             if (w > 0) {
