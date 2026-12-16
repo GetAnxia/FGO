@@ -19,8 +19,19 @@ CN_IMG_DIR = os.path.join(HOTFIX_DIR, "images", "cn")
 os.makedirs(CN_IMG_DIR, exist_ok=True)
 os.makedirs(TASKS_DIR, exist_ok=True)
 
-DEFAULT_MODULES = ["main", "chaldea_gate", "interlude", "strengthen", "advanced", "daily", "battle"]
-for _m in DEFAULT_MODULES:
+DEFAULT_MODULES = [
+    ("main", "主页面"),
+    ("chaldea_gate", "迦勒底之门"),
+    ("interlude", "幕间物语"),
+    ("strengthen", "强化任务"),
+    ("advanced", "进阶关卡"),
+    ("daily", "每日任务"),
+    ("battle", "战斗与结算"),
+    ("support_refill", "助战与苹果"),
+    ("free_story", "自由本与主线"),
+]
+MODULE_LABELS = dict(DEFAULT_MODULES)
+for _m, _ in DEFAULT_MODULES:
     os.makedirs(os.path.join(TASKS_DIR, _m, "assets", "res"), exist_ok=True)
 
 sys.path.insert(0, HOTFIX_DIR)
@@ -118,7 +129,8 @@ class StudioHandler(BaseHTTPRequestHandler):
                 d for d in os.listdir(TASKS_DIR)
                 if os.path.isdir(os.path.join(TASKS_DIR, d, "assets"))
             )
-            self._send_json({"ok": True, "modules": mods})
+            labeled = [{"id": m, "label": f"{MODULE_LABELS.get(m, m)} ({m})"} for m in mods]
+            self._send_json({"ok": True, "modules": labeled})
             return
 
         if parsed.path == "/api/module_assets":

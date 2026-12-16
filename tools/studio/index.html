@@ -3,124 +3,204 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Asxian OAS Studio · 4类资产标注与代码生成</title>
+<title>Asxian FGO Web 标注工具</title>
 <style>
-  :root { --bg:#121118; --card:#1c1a26; --border:#2f2b42; --accent:#c8b6ff; --text:#ece9f8; --muted:#9a94b8; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: "Segoe UI","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); display:flex; height:100vh; overflow:hidden; }
-  .left { flex:1; display:flex; flex-direction:column; padding:12px; gap:10px; min-width:0; }
-  .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--card); border:1px solid var(--border); padding:10px 12px; border-radius:12px; }
-  .canvas-wrap { flex:1; display:flex; align-items:center; justify-content:center; background:#09080d; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
-  canvas { max-width:100%; max-height:100%; cursor:crosshair; background:#000; }
-  .right { width:390px; background:var(--card); border-left:1px solid var(--border); padding:14px; display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
-  h2 { margin:0; font-size:15px; color:var(--accent); }
-  .box { background:#15131f; border:1px solid var(--border); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px; }
-  input, select, button { font-family:inherit; font-size:13px; border-radius:8px; border:1px solid var(--border); background:#221f30; color:var(--text); padding:7px 10px; }
-  button { cursor:pointer; background:#352e52; border-color:#4b4175; font-weight:600; }
-  button:hover { background:#453c6b; }
-  button.primary { background:var(--accent); color:#1a1529; border-color:var(--accent); }
-  .modes { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
-  .mode-btn.active[data-mode="image"] { background:#166534; border-color:#4ade80; color:#fff; }
-  .mode-btn.active[data-mode="ocr"] { background:#1e3a8a; border-color:#60a5fa; color:#fff; }
-  .mode-btn.active[data-mode="click"] { background:#854d0e; border-color:#facc15; color:#fff; }
-  .mode-btn.active[data-mode="swipe"] { background:#991b1b; border-color:#f87171; color:#fff; }
+  :root { --bg:#16171a; --panel:#1e2024; --card:#24272c; --border:#343840; --accent:#4e8df5; --text:#e6e8ec; --muted:#9aa0aa; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+  .topbar { height:42px; background:var(--panel); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 16px; font-size:14px; font-weight:600; }
+  .main { flex:1; display:flex; min-height:0; gap:8px; padding:8px; }
+  .col-left { width:260px; display:flex; flex-direction:column; gap:8px; min-height:0; }
+  .col-mid { flex:1; display:flex; flex-direction:column; gap:8px; min-width:0; min-height:0; }
+  .col-right { width:340px; display:flex; flex-direction:column; gap:8px; min-height:0; overflow-y:auto; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  .card-title { font-size:13px; font-weight:600; color:var(--text); display:flex; justify-content:space-between; align-items:center; }
+  input, select, button { font-family:inherit; font-size:12.5px; border-radius:6px; border:1px solid var(--border); background:var(--card); color:var(--text); padding:6px 9px; }
+  button { cursor:pointer; }
+  button:hover { border-color:#586070; background:#2d3138; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button.danger { background:#5c2626; border-color:#8c3a3a; color:#ffd6d6; }
   .row { display:flex; gap:6px; align-items:center; }
   .row > * { flex:1; }
-  .mono { font-family:Consolas,monospace; font-size:12px; color:#d8d0ff; }
-  pre { margin:0; background:#0d0c14; border:1px solid var(--border); border-radius:8px; padding:8px; font-size:11.5px; max-height:220px; overflow:auto; white-space:pre-wrap; }
-  .status { font-size:12px; color:var(--muted); }
+  .canvas-box { flex:1; background:#0d0e11; border:1px solid var(--border); border-radius:6px; display:flex; align-items:center; justify-content:center; overflow:hidden; min-height:0; }
+  canvas { max-width:100%; max-height:100%; cursor:crosshair; background:#000; }
+  .img-list { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:4px; min-height:120px; }
+  .img-item { padding:6px 8px; border-radius:5px; background:var(--card); border:1px solid transparent; cursor:pointer; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .img-item.active { border-color:var(--accent); background:#25324a; }
+  .modes { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .mode-btn.active { background:#253b63; border-color:var(--accent); color:#fff; font-weight:600; }
+  pre { margin:0; background:#121316; border:1px solid var(--border); border-radius:6px; padding:8px; font-family:Consolas,monospace; font-size:11.5px; overflow:auto; white-space:pre-wrap; }
+  .log-box { height:105px; }
+  .py-box { max-height:200px; }
+  .muted { font-size:12px; color:var(--muted); }
 </style>
 </head>
 <body>
-  <div class="left">
-    <div class="toolbar">
-      <input id="adbAddr" placeholder="模拟器 127.0.0.1:16384" style="width:170px" />
-      <button onclick="connectAdb()">连接</button>
-      <select id="devSelect" style="width:130px"><option value="">自动设备</option></select>
-      <button class="primary" onclick="takeShot()">ADB 截屏</button>
-      <label style="cursor:pointer;padding:7px 10px;border-radius:8px;background:#2a2640;border:1px solid var(--border);font-size:13px;">
-        上传截图 <input type="file" accept="image/*" style="display:none" onchange="uploadLocal(event)" />
-      </label>
-      <span id="statusText" class="status">就绪 · OAS 4类标注模式</span>
-    </div>
-    <div class="canvas-wrap">
-      <canvas id="cv" width="1280" height="720"></canvas>
-    </div>
+  <div class="topbar">
+    <span>Asxian FGO Web 标注工具</span>
+    <span class="muted">1280×720 纯国服 OAS 资产工作台</span>
   </div>
 
-  <div class="right">
-    <h2>Asxian OAS 资产标注器</h2>
+  <div class="main">
+    <!-- 左侧栏：数据来源 + 图片列表 -->
+    <div class="col-left">
+      <div class="card">
+        <div class="card-title">数据来源</div>
+        <select id="srcMode" onchange="toggleSrcMode()">
+          <option value="local">本地图片</option>
+          <option value="adb">模拟器 / 手机 ADB 截屏</option>
+        </select>
 
-    <div class="box">
-      <div class="row">
-        <span class="mono" style="flex:0 0 auto">任务模块:</span>
-        <select id="modSelect" onchange="loadModuleAssets()"></select>
+        <div id="localSrcBox" style="display:flex;flex-direction:column;gap:6px;">
+          <label style="cursor:pointer;text-align:center;padding:7px;border-radius:6px;background:var(--card);border:1px dashed var(--border);font-size:12.5px;">
+            选择图片（支持多选）
+            <input type="file" accept="image/*" multiple style="display:none" onchange="addLocalFiles(event)" />
+          </label>
+        </div>
+
+        <div id="adbSrcBox" style="display:none;flex-direction:column;gap:6px;">
+          <input id="adbAddr" placeholder="模拟器地址 如 127.0.0.1:16384" />
+          <div class="row">
+            <button onclick="connectAdb()">连接 ADB</button>
+            <button class="primary" onclick="takeShot()">截屏</button>
+          </div>
+          <select id="devSelect"><option value="">自动检测设备</option></select>
+        </div>
       </div>
-      <div class="modes">
-        <button class="mode-btn active" data-mode="image" onclick="setMode('image')">Image</button>
-        <button class="mode-btn" data-mode="ocr" onclick="setMode('ocr')">OCR</button>
-        <button class="mode-btn" data-mode="click" onclick="setMode('click')">Click</button>
-        <button class="mode-btn" data-mode="swipe" onclick="setMode('swipe')">Swipe</button>
-      </div>
-      <div class="mono" id="coordLabel">坐标: 未标注</div>
-      <input id="assetName" placeholder="资产名（如 main_notice / right_list_up）" />
-      <input id="ocrKeyword" placeholder="OCR 关键词（仅 OCR 模式填写，如 迦勒底之门）" style="display:none" />
-      <input id="assetDesc" placeholder="备注说明（可选）" />
-      <div class="row">
-        <button class="primary" onclick="saveAsset()">保存资产并生成 assets.py</button>
-        <button style="flex:0 0 auto" onclick="testOcr()">测 OCR</button>
+
+      <div class="card" style="flex:1;min-height:0;">
+        <div class="card-title">
+          <span>图片列表</span>
+          <span class="muted" id="imgCount">共 0 张</span>
+        </div>
+        <div class="row">
+          <button onclick="removeCurrentImg()">移除</button>
+          <button class="danger" onclick="clearImgs()">清空</button>
+        </div>
+        <div id="imgList" class="img-list"></div>
       </div>
     </div>
 
-    <div class="box">
-      <div class="row">
-        <span class="mono">自动生成的 assets.py</span>
-        <button style="flex:0 0 auto" onclick="extractAll()">全部重新生成</button>
+    <!-- 中间栏：ROI 画布 + roiFront / roiBack + 输出 -->
+    <div class="col-mid">
+      <div class="card" style="flex:1;min-height:0;">
+        <div class="card-title">
+          <span>ROI 画布</span>
+          <span class="muted" id="drawHint">当前绘制：roiFront（绿框）</span>
+        </div>
+        <div class="canvas-box">
+          <canvas id="cv" width="1280" height="720"></canvas>
+        </div>
+        <div class="row">
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <span class="muted">roiFront (x,y,w,h)</span>
+            <input id="roiFrontInput" value="0,0,100,100" onchange="syncFromInputs()" />
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <span class="muted">roiBack (x,y,w,h)</span>
+            <input id="roiBackInput" value="0,0,100,100" onchange="syncFromInputs()" />
+          </div>
+        </div>
       </div>
-      <pre id="pyOut"># 选择模块或保存资产后自动显示</pre>
+
+      <div class="card">
+        <div class="card-title">
+          <span>输出</span>
+          <button style="padding:3px 8px;font-size:11.5px;" onclick="clearLog()">清空输出</button>
+        </div>
+        <pre id="logOut" class="log-box">就绪：请在左侧上传本地截图或连接模拟器截屏，然后在画布上拖拽框选区域。</pre>
+      </div>
+    </div>
+
+    <!-- 右侧栏：任务目录 + 规则编辑 + 生成 assets.py -->
+    <div class="col-right">
+      <div class="card">
+        <div class="card-title">文件 / 任务目录</div>
+        <select id="modSelect" onchange="loadModuleAssets()"></select>
+      </div>
+
+      <div class="card">
+        <div class="card-title">规则类型</div>
+        <div class="modes">
+          <button class="mode-btn active" data-mode="image" onclick="setMode('image')">图像识别 (Image)</button>
+          <button class="mode-btn" data-mode="ocr" onclick="setMode('ocr')">文字识别 (OCR)</button>
+          <button class="mode-btn" data-mode="click" onclick="setMode('click')">点击区域 (Click)</button>
+          <button class="mode-btn" data-mode="swipe" onclick="setMode('swipe')">滑动操作 (Swipe)</button>
+        </div>
+        <input id="assetName" placeholder="规则名称（如 main_notice / 迦勒底之门）" />
+        <input id="ocrKeyword" placeholder="OCR 目标文字（如 迦勒底之门）" style="display:none" />
+        <input id="assetDesc" placeholder="中文备注（可选）" />
+        <div class="row">
+          <button class="primary" onclick="saveAsset()">保存规则并生成代码</button>
+          <button style="flex:0 0 auto" onclick="testOcr()">测 OCR</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>生成的 assets.py</span>
+          <button style="padding:3px 8px;font-size:11.5px;" onclick="extractAll()">全部重新生成</button>
+        </div>
+        <pre id="pyOut" class="py-box"># 选择任务目录后显示</pre>
+      </div>
     </div>
   </div>
 
 <script>
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
-const MODE_COLORS = { image: '#4ade80', ocr: '#60a5fa', click: '#facc15', swipe: '#f87171' };
 let mode = 'image';
+let images = []; // { name, dataUrl }
+let currentIdx = -1;
 let bgImg = null;
-let roi = null;       // [x1, y1, x2, y2]
-let swipePts = null;  // [[x1, y1], [x2, y2]]
+let roiFront = [0, 0, 100, 100]; // x,y,w,h
+let roiBack = [0, 0, 100, 100];  // x,y,w,h
+let swipePts = null;             // [[x1,y1],[x2,y2]]
 let dragging = false, sx = 0, sy = 0;
 
-function setStatus(msg) { document.getElementById('statusText').textContent = msg; }
+function log(msg) {
+  const el = document.getElementById('logOut');
+  el.textContent += '\n' + msg;
+  el.scrollTop = el.scrollHeight;
+}
+function clearLog() { document.getElementById('logOut').textContent = ''; }
+
+function toggleSrcMode() {
+  const v = document.getElementById('srcMode').value;
+  document.getElementById('localSrcBox').style.display = v === 'local' ? 'flex' : 'none';
+  document.getElementById('adbSrcBox').style.display = v === 'adb' ? 'flex' : 'none';
+}
 
 function setMode(m) {
   mode = m;
   document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
-  document.getElementById('ocrKeyword').style.display = (m === 'ocr') ? 'block' : 'none';
+  document.getElementById('ocrKeyword').style.display = m === 'ocr' ? 'block' : 'none';
+  const hints = {
+    image: '当前绘制：图像识别框（绿框）',
+    ocr: '当前绘制：文字识别框（蓝框）',
+    click: '当前绘制：点击区域框（黄框）',
+    swipe: '当前绘制：滑动箭头（起点拖到终点）',
+  };
+  document.getElementById('drawHint').textContent = hints[m];
   redraw();
 }
 
 function redraw() {
   ctx.clearRect(0, 0, 1280, 720);
   if (bgImg) ctx.drawImage(bgImg, 0, 0, 1280, 720);
-  const col = MODE_COLORS[mode];
   if (mode === 'swipe' && swipePts) {
     const [[x1, y1], [x2, y2]] = swipePts;
-    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 4;
+    ctx.strokeStyle = '#f87171'; ctx.fillStyle = '#f87171'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x1, y1, 8, 0, Math.PI * 2); ctx.fill();
-    const ang = Math.atan2(y2 - y1, x2 - x1);
-    ctx.beginPath();
-    ctx.moveTo(x2, y2);
-    ctx.lineTo(x2 - 18 * Math.cos(ang - 0.4), y2 - 18 * Math.sin(ang - 0.4));
-    ctx.lineTo(x2 - 18 * Math.cos(ang + 0.4), y2 - 18 * Math.sin(ang + 0.4));
-    ctx.closePath(); ctx.fill();
-  } else if (roi) {
-    const [x1, y1, x2, y2] = roi;
+    ctx.beginPath(); ctx.arc(x1, y1, 7, 0, Math.PI * 2); ctx.fill();
+  } else {
+    const colors = { image: '#4ade80', ocr: '#60a5fa', click: '#facc15' };
+    const col = colors[mode] || '#4ade80';
+    const [x, y, w, h] = roiFront;
     ctx.strokeStyle = col; ctx.lineWidth = 3;
-    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-    ctx.fillStyle = col + '28';
-    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = col + '26';
+    ctx.fillRect(x, y, w, h);
   }
 }
 
@@ -138,19 +218,28 @@ cv.addEventListener('mousemove', e => {
   const [ex, ey] = getPos(e);
   if (mode === 'swipe') {
     swipePts = [[sx, sy], [ex, ey]];
-    document.getElementById('coordLabel').textContent = `Swipe: (${sx},${sy}) → (${ex},${ey})`;
+    roiFront = [Math.max(0, sx - 20), Math.max(0, sy - 20), 40, 40];
+    roiBack = [Math.max(0, ex - 20), Math.max(0, ey - 20), 40, 40];
   } else {
-    roi = [Math.min(sx, ex), Math.min(sy, ey), Math.max(sx, ex), Math.max(sy, ey)];
-    document.getElementById('coordLabel').textContent = `${mode.toUpperCase()}: [${roi[0]}, ${roi[1]}, ${roi[2]-roi[0]}, ${roi[3]-roi[1]}]`;
+    const x1 = Math.min(sx, ex), y1 = Math.min(sy, ey);
+    const w = Math.max(1, Math.abs(ex - sx)), h = Math.max(1, Math.abs(ey - sy));
+    roiFront = [x1, y1, w, h];
+    const bx1 = Math.max(0, x1 - 20), by1 = Math.max(0, y1 - 20);
+    const bx2 = Math.min(1280, x1 + w + 20), by2 = Math.min(720, y1 + h + 20);
+    roiBack = [bx1, by1, bx2 - bx1, by2 - by1];
   }
+  document.getElementById('roiFrontInput').value = roiFront.join(',');
+  document.getElementById('roiBackInput').value = roiBack.join(',');
   redraw();
 });
 window.addEventListener('mouseup', () => { dragging = false; });
 
-function loadImageDataUrl(url) {
-  const img = new Image();
-  img.onload = () => { bgImg = img; redraw(); };
-  img.src = url;
+function syncFromInputs() {
+  const p1 = document.getElementById('roiFrontInput').value.split(',').map(Number);
+  const p2 = document.getElementById('roiBackInput').value.split(',').map(Number);
+  if (p1.length === 4 && p1.every(n => !isNaN(n))) roiFront = p1;
+  if (p2.length === 4 && p2.every(n => !isNaN(n))) roiBack = p2;
+  redraw();
 }
 
 async function api(path, body) {
@@ -160,74 +249,110 @@ async function api(path, body) {
   return res.json();
 }
 
+function renderImgList() {
+  document.getElementById('imgCount').textContent = `共 ${images.length} 张`;
+  const box = document.getElementById('imgList');
+  box.innerHTML = images.map((it, idx) =>
+    `<div class="img-item ${idx === currentIdx ? 'active' : ''}" onclick="selectImg(${idx})">${it.name}</div>`
+  ).join('');
+}
+
+async function selectImg(idx) {
+  if (idx < 0 || idx >= images.length) return;
+  currentIdx = idx;
+  renderImgList();
+  const d = await api('/api/upload', { image: images[idx].dataUrl });
+  if (d.ok) {
+    const img = new Image();
+    img.onload = () => { bgImg = img; redraw(); };
+    img.src = d.image;
+    log(`已切换到图片: ${images[idx].name}`);
+  }
+}
+
+function addLocalFiles(ev) {
+  const files = Array.from(ev.target.files || []);
+  files.forEach((f, i) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      images.push({ name: f.name, dataUrl: reader.result });
+      renderImgList();
+      if (i === 0 && currentIdx === -1) selectImg(images.length - 1);
+    };
+    reader.readAsDataURL(f);
+  });
+}
+
+function removeCurrentImg() {
+  if (currentIdx < 0) return;
+  images.splice(currentIdx, 1);
+  currentIdx = images.length ? Math.min(currentIdx, images.length - 1) : -1;
+  renderImgList();
+  if (currentIdx >= 0) selectImg(currentIdx); else { bgImg = null; redraw(); }
+}
+
+function clearImgs() { images = []; currentIdx = -1; bgImg = null; renderImgList(); redraw(); }
+
 async function refreshDevices() {
   const d = await api('/api/devices');
-  document.getElementById('devSelect').innerHTML = '<option value="">自动设备</option>' + (d.devices||[]).map(x => `<option value="${x}">${x}</option>`).join('');
+  document.getElementById('devSelect').innerHTML = '<option value="">自动检测设备</option>' + (d.devices||[]).map(x => `<option value="${x}">${x}</option>`).join('');
 }
 
 async function refreshModules() {
   const d = await api('/api/modules');
-  document.getElementById('modSelect').innerHTML = (d.modules||[]).map(x => `<option value="${x}">${x}</option>`).join('');
+  document.getElementById('modSelect').innerHTML = (d.modules||[]).map(m => `<option value="${m.id}">${m.label}</option>`).join('');
   loadModuleAssets();
 }
 
 async function loadModuleAssets() {
   const mod = document.getElementById('modSelect').value || 'main';
   const d = await api(`/api/module_assets?module=${encodeURIComponent(mod)}`);
-  if (d.ok) document.getElementById('pyOut').textContent = d.assets_py || `# ${mod} 暂无资产`;
+  if (d.ok) document.getElementById('pyOut').textContent = d.assets_py || `# ${mod} 暂无规则`;
 }
 
 async function connectAdb() {
   const d = await api('/api/connect', { address: document.getElementById('adbAddr').value.trim() });
-  setStatus(d.ok ? `已连接: ${d.message}` : `连接失败: ${d.error}`);
+  log(d.ok ? `ADB 已连接: ${d.message}` : `ADB 连接失败: ${d.error}`);
   refreshDevices();
 }
 
 async function takeShot() {
-  setStatus('ADB 截屏中...');
   const d = await api('/api/screenshot', { device: document.getElementById('devSelect').value });
-  if (d.ok) { loadImageDataUrl(d.image); setStatus('ADB 截屏成功 (1280×720)'); }
-  else setStatus(`截屏失败: ${d.error}`);
-}
-
-function uploadLocal(ev) {
-  const file = ev.target.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async () => {
-    const d = await api('/api/upload', { image: reader.result });
-    if (d.ok) { loadImageDataUrl(d.image); setStatus(`已加载: ${file.name}`); }
-    else setStatus(`上传失败: ${d.error}`);
-  };
-  reader.readAsDataURL(file);
+  if (d.ok) {
+    images.push({ name: `ADB截屏_${images.length + 1}.png`, dataUrl: d.image });
+    selectImg(images.length - 1);
+  } else log(`ADB 截屏失败: ${d.error}`);
 }
 
 async function saveAsset() {
+  const [x, y, w, h] = roiFront;
   const payload = {
     module: document.getElementById('modSelect').value || 'main',
     kind: mode,
     name: document.getElementById('assetName').value.trim(),
     keyword: document.getElementById('ocrKeyword').value.trim(),
     description: document.getElementById('assetDesc').value.trim(),
-    roi: roi,
-    start: swipePts ? swipePts[0] : null,
-    end: swipePts ? swipePts[1] : null,
+    roi: [x, y, x + w, y + h],
+    start: swipePts ? swipePts[0] : [x + Math.round(w/2), y + Math.round(h/2)],
+    end: swipePts ? swipePts[1] : [roiBack[0] + Math.round(roiBack[2]/2), roiBack[1] + Math.round(roiBack[3]/2)],
   };
   const d = await api('/api/save_asset', payload);
   if (d.ok) {
     document.getElementById('pyOut').textContent = d.assets_py;
-    setStatus(`已保存 ${payload.kind.toUpperCase()} 资产并更新 ${payload.module}/assets.py`);
-  } else setStatus(`保存失败: ${d.error}`);
+    log(`保存成功: [${payload.module}] ${payload.name} (${payload.kind})`);
+  } else log(`保存失败: ${d.error}`);
 }
 
 async function extractAll() {
   const d = await api('/api/extract_all', {});
-  if (d.ok) { setStatus('已重新生成全部模块的 assets.py'); loadModuleAssets(); }
+  if (d.ok) { log('已重新生成全部模块的 assets.py'); loadModuleAssets(); }
 }
 
 async function testOcr() {
-  const d = await api('/api/test_ocr', { roi });
-  if (d.ok) setStatus('OCR: ' + (d.results||[]).map(r => r.text).join(' | '));
-  else setStatus(`OCR 失败: ${d.error}`);
+  const [x, y, w, h] = roiFront;
+  const d = await api('/api/test_ocr', { roi: [x, y, x + w, y + h] });
+  if (d.ok) log('OCR 结果: ' + ((d.results||[]).map(r => r.text).join(' | ') || '未识别到文字'));
+  else log(`OCR 失败: ${d.error}`);
 }
 
 refreshDevices();
