@@ -142,7 +142,8 @@ def get_rules_source(dir_path: str = Query(default="")):
 
 class SourceCreateReq(BaseModel):
     dir_path: str = ""
-    name: str
+    file_name: str = ""
+    name: str = ""
     rule_type: str = "image"
 
 
@@ -150,62 +151,72 @@ class SourceCreateReq(BaseModel):
 def create_rule_source(req: SourceCreateReq):
     target_dir = TASKS_DIR / req.dir_path if req.dir_path else TASKS_DIR
     target_dir.mkdir(parents=True, exist_ok=True)
-    fname = req.name if req.name.endswith(".json") else f"{req.name}.json"
+    raw_name = (req.file_name or req.name).strip()
+    fname = raw_name if raw_name.endswith(".json") else f"{raw_name}.json"
     fpath = target_dir / fname
     if not fpath.exists():
         fpath.write_text("[]", encoding="utf-8")
-    return {"ok": True, "path": str(fpath.relative_to(TASKS_DIR)).replace("\\", "/")}
+    rel = str(fpath.relative_to(TASKS_DIR)).replace("\\", "/")
+    return {"code": "ok", "base_dir": req.dir_path, "file_name": fname, "path": rel}
 
 
 class SourceDeleteReq(BaseModel):
-    path: str
+    dir_path: str = ""
+    file_name: str = ""
+    path: str = ""
 
 
 @app.post("/tool/annotator/api/rules/source/delete")
 def delete_rule_source(req: SourceDeleteReq):
-    p = TASKS_DIR / req.path
+    p = (TASKS_DIR / req.path) if req.path else (TASKS_DIR / req.dir_path / req.file_name)
     if p.exists() and p.is_file():
         p.unlink()
-    return {"ok": True}
+    return {"code": "ok"}
 
 
 @app.get("/tool/annotator/api/rules/load")
-def load_rules(path: str = Query(...)):
-    p = TASKS_DIR / path
-    if not p.exists():
-        return {"path": path, "items": []}
-    try:
-        items = json.loads(p.read_text(encoding="utf-8"))
-        if not isinstance(items, list):
+def load_rules(task_name: str = Query(default=""), json_relpath: str = Query(default=""), path: str = Query(default="")):
+    p = (TASKS_DIR / path) if path else (TASKS_DIR / task_name / json_relpath)
+    items = []
+    if p.exists():
+        try:
+            loaded = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                items = loaded
+        except Exception:
             items = []
-    except Exception:
-        items = []
-    return {"path": path, "items": items}
-
-
-class SaveRulesReq(BaseModel):
-    path: str
-    items: List[Dict[str, Any]] = []
+    stem = p.stem.lower()
+    rtype = "ocr" if "ocr" in stem else ("click" if "click" in stem else ("swipe" if "swipe" in stem else "image"))
+    return {"code": "ok", "task_name": task_name, "json_relpath": json_relpath, "rule_type": rtype, "rules": items, "items": items}
 
 
 @app.post("/tool/annotator/api/rules/save")
-def save_rules(req: SaveRulesReq):
-    p = TASKS_DIR / req.path
+def save_rules(body: Dict[str, Any]):
+    task_name = str(body.get("task_name", "")).strip()
+    json_relpath = str(body.get("json_relpath", "")).strip()
+    path = str(body.get("path", "")).strip()
+    rules = body.get("rules") if body.get("rules") is not None else body.get("items", [])
+    p = (TASKS_DIR / path) if path else (TASKS_DIR / task_name / json_relpath)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(req.items, ensure_ascii=False, indent=2), encoding="utf-8")
-    # Also auto-extract assets.py for this task module
+    p.write_text(json.dumps(rules, ensure_ascii=False, indent=2), encoding="utf-8")
     try:
-        mod_name = req.path.replace("\\", "/").split("/")[0]
+        mod_name = task_name or path.replace("\\", "/").split("/")[0]
         if mod_name:
             extract_module(str(TASKS_DIR), mod_name)
     except Exception:
         pass
-    return {"ok": True, "path": req.path, "count": len(req.items)}
+    return {"code": "ok", "generate_status": "success", "saved_count": len(rules)}
 
 
 @app.get("/tool/annotator/api/rules/image-preview")
-def image_preview(path: str = Query(...)):
-    p = TASKS_DIR / path
+def image_preview(task_name: str = Query(default=""), json_relpath: str = Query(default=""), image_name: str = Query(default=""), path: str = Query(default="")):
+    if path:
+        p = TASKS_DIR / path
+    else:
+        base_dir = (TASKS_DIR / task_name / json_relpath).parent
+        cand1 = base_dir / image_name
+        cand2 = TASKS_DIR / task_name / "res" / image_name
+        p = cand1 if cand1.exists() else cand2
     if not p.exists():
         raise HTTPException(status_code=404, detail="Image not found")
     return FileResponse(str(p))
@@ -263,7 +274,7 @@ def delete_image(session_id: str, image_id: str):
     s["images"].pop(image_id, None)
     if image_id in s["order"]:
         s["order"].remove(image_id)
-    return {"ok": True}
+    return {"code": "ok"}
 
 
 class BatchDeleteReq(BaseModel):
@@ -278,7 +289,7 @@ def delete_images_batch(req: BatchDeleteReq):
         s["images"].pop(iid, None)
         if iid in s["order"]:
             s["order"].remove(iid)
-    return {"ok": True}
+    return {"code": "ok"}
 
 
 class ClearReq(BaseModel):
@@ -290,32 +301,36 @@ def clear_images(req: ClearReq):
     s = _get_session(req.session_id)
     s["images"].clear()
     s["order"].clear()
-    return {"ok": True}
-
-
-class CropSaveReq(BaseModel):
-    session_id: str
-    image_id: str
-    roi: List[int]
-    save_path: str
+    return {"code": "ok"}
 
 
 @app.post("/tool/annotator/api/images/crop-save")
-def crop_save(req: CropSaveReq):
-    s = _get_session(req.session_id)
-    item = s["images"].get(req.image_id)
-    if not item or len(req.roi) != 4:
+def crop_save(body: Dict[str, Any]):
+    sid = str(body.get("session_id", ""))
+    iid = str(body.get("image_id", ""))
+    roi = body.get("roi", [])
+    s = _get_session(sid)
+    item = s["images"].get(iid)
+    if not item or len(roi) != 4:
         raise HTTPException(status_code=400, detail="Invalid image or roi")
     arr = np.frombuffer(item["bytes"], dtype=np.uint8)
     img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-    x, y, w, h = [int(v) for v in req.roi]
+    x, y, w, h = [int(v) for v in roi]
     crop = img[max(0, y):min(720, y + h), max(0, x):min(1280, x + w)]
-    out_p = TASKS_DIR / req.save_path
+    task_name = str(body.get("task_name", "")).strip()
+    image_name = str(body.get("image_name", "")).strip()
+    save_path = str(body.get("save_path", "")).strip()
+    if save_path:
+        out_p = TASKS_DIR / save_path
+    else:
+        if not image_name.lower().endswith(".png"):
+            image_name += ".png"
+        out_p = TASKS_DIR / task_name / "res" / image_name
     out_p.parent.mkdir(parents=True, exist_ok=True)
     ok, buf = cv2.imencode(".png", crop)
     if ok:
         out_p.write_bytes(buf.tobytes())
-    return {"ok": True, "path": req.save_path}
+    return {"code": "ok", "image_name": out_p.name, "file": str(out_p.relative_to(TASKS_DIR)).replace("\\", "/")}
 
 
 def _detect_adb_serial(preferred: str = "") -> str:
