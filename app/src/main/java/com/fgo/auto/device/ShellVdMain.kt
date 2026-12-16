@@ -180,21 +180,32 @@ object ShellVdMain {
             .invoke(vdm, assocId, builtParams)
         virtualDevice = vdev
 
-        val flags = (1 shl 6) or (1 shl 8) or (1 shl 13)
-        val vdConfig = VirtualDisplayConfig.Builder("FGO_720P", width, height, dpi)
-            .setSurface(surface)
-            .setFlags(flags)
-            .build()
+        val baseFlags = (1 shl 6) or (1 shl 8) or (1 shl 13)
+        val trustedFlags = baseFlags or (1 shl 10) or (1 shl 14) or (1 shl 16)
+        val flagTiers = listOf(trustedFlags, baseFlags)
 
-        val vd = deviceClass.getMethod(
-            "createVirtualDisplay",
-            VirtualDisplayConfig::class.java,
-            Executor::class.java,
-            VirtualDisplay.Callback::class.java
-        ).invoke(vdev, vdConfig, null, null) as VirtualDisplay
+        var lastErr: Throwable? = null
+        for (flags in flagTiers) {
+            try {
+                val vdConfig = VirtualDisplayConfig.Builder("FGO_720P", width, height, dpi)
+                    .setSurface(surface)
+                    .setFlags(flags)
+                    .build()
 
-        virtualDisplay = vd
-        return vd.display.displayId
+                val vd = deviceClass.getMethod(
+                    "createVirtualDisplay",
+                    VirtualDisplayConfig::class.java,
+                    Executor::class.java,
+                    VirtualDisplay.Callback::class.java
+                ).invoke(vdev, vdConfig, null, null) as VirtualDisplay
+
+                virtualDisplay = vd
+                return vd.display.displayId
+            } catch (e: Throwable) {
+                lastErr = e
+            }
+        }
+        throw lastErr ?: IllegalStateException("createVirtualDisplay failed")
     }
 
     private fun readLatestJpeg(): ByteArray? {
