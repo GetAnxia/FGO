@@ -27,7 +27,7 @@ sys.path.insert(0, str(BASE_DIR))
 sys.path.insert(0, str(HOTFIX_DIR))
 sys.path.insert(0, str(REPO_ROOT / "tools" / "studio"))
 
-from annotator_rule_schema import RULE_TYPE_SCHEMAS  # noqa: E402
+from annotator_rule_schema import get_schema_payload  # noqa: E402
 from assets_extract import extract_module  # noqa: E402
 from fgo_oas.vision import VisionEngine  # noqa: E402
 
@@ -83,14 +83,14 @@ def annotator_index():
 
 @app.get("/tool/annotator/api/rules/schema")
 def get_rules_schema():
-    return {"types": list(RULE_TYPE_SCHEMAS.values()), "by_type": dict(RULE_TYPE_SCHEMAS)}
+    return {"code": "ok", **get_schema_payload()}
 
 
 @app.post("/tool/annotator/api/session")
 def create_session():
     sid = uuid.uuid4().hex
     _get_session(sid)
-    return {"session_id": sid}
+    return {"code": "ok", "session_id": sid}
 
 
 @app.get("/tool/annotator/api/session/{session_id}")
@@ -121,19 +121,17 @@ def get_tasks():
 def get_rules_source(dir_path: str = Query(default="")):
     base = TASKS_DIR if not dir_path else (TASKS_DIR / dir_path)
     if not base.exists():
-        return {"dir_path": dir_path, "directories": [], "files": []}
-    dirs = []
-    files = []
+        return {"code": "ok", "base_dir": dir_path, "directories": [], "json_files": []}
+    dirs: List[str] = []
+    files: List[str] = []
     for p in sorted(base.iterdir(), key=lambda x: x.name.lower()):
         if p.name.startswith("__") or p.name.startswith("."):
             continue
-        rel = str(p.relative_to(TASKS_DIR)).replace("\\", "/")
         if p.is_dir():
-            label = f"{TASK_LABELS[p.name]} ({p.name})" if (not dir_path and p.name in TASK_LABELS) else p.name
-            dirs.append({"name": p.name, "path": rel, "label": label})
+            dirs.append(p.name)
         elif p.suffix.lower() == ".json":
-            files.append({"name": p.name, "path": rel})
-    return {"dir_path": dir_path, "directories": dirs, "files": files}
+            files.append(p.name)
+    return {"code": "ok", "base_dir": dir_path, "directories": dirs, "json_files": files}
 
 
 class SourceCreateReq(BaseModel):
