@@ -47,15 +47,28 @@ class HotfixManager(private val context: Context) {
                 while (true) {
                     val entry = zis.nextEntry ?: break
                     val name = entry.name
-                    val idx = name.indexOf("/hotfix/")
-                    if (idx >= 0 && !entry.isDirectory) {
-                        val rel = name.substring(idx + "/hotfix/".length)
+                    val idxHotfix = name.indexOf("/hotfix/")
+                    val idxTasks = name.indexOf("/tasks/")
+                    if (idxHotfix >= 0 && !entry.isDirectory) {
+                        val rel = name.substring(idxHotfix + "/hotfix/".length)
                         if (rel.isNotEmpty() && !rel.contains("..")) {
                             val outFile = File(hotfixDir, rel)
                             outFile.parentFile?.mkdirs()
                             val bytes = zis.readBytes()
                             outFile.writeBytes(bytes)
                             if (rel.startsWith("images/cn/") && rel.endsWith(".png")) {
+                                File(templatesOverrideDir, outFile.name).writeBytes(bytes)
+                            }
+                            extracted++
+                        }
+                    } else if (idxTasks >= 0 && !entry.isDirectory) {
+                        val rel = name.substring(idxTasks + "/tasks/".length)
+                        if (rel.isNotEmpty() && !rel.contains("..")) {
+                            val outFile = File(File(overrideRoot, "tasks"), rel)
+                            outFile.parentFile?.mkdirs()
+                            val bytes = zis.readBytes()
+                            outFile.writeBytes(bytes)
+                            if (rel.endsWith(".png")) {
                                 File(templatesOverrideDir, outFile.name).writeBytes(bytes)
                             }
                             extracted++

@@ -21,7 +21,7 @@ from pydantic import BaseModel
 BASE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = BASE_DIR.parent.parent
 HOTFIX_DIR = REPO_ROOT / "hotfix"
-TASKS_DIR = HOTFIX_DIR / "fgo_oas" / "tasks"
+TASKS_DIR = REPO_ROOT / "tasks"
 WEB_DIR = BASE_DIR / "web"
 
 sys.path.insert(0, str(BASE_DIR))

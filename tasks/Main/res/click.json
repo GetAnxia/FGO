@@ -1,0 +1,14 @@
+[
+  {
+    "itemName": "new",
+    "description": "",
+    "roiFront": "66,16,85,53",
+    "roiBack": "0,0,204,99"
+  },
+  {
+    "itemName": "item_2",
+    "description": "",
+    "roiFront": "66,16,85,53",
+    "roiBack": "1,0,204,99"
+  }
+]
