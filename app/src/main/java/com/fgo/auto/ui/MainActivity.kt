@@ -256,17 +256,36 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Manual touch control on live virtual display preview (Anxia-Android style)
+        // Manual touch & swipe control on live virtual display preview (Anxia-Android LivePreview parity)
+        var downX = 0f
+        var downY = 0f
         binding.ivVirtualPreview.setOnTouchListener { v, event ->
-            if (!binding.swManualControl.isChecked) return@setOnTouchListener false
-            if (event.action == MotionEvent.ACTION_UP && v.width > 0 && v.height > 0) {
-                val x1280 = (event.x / v.width * 1280f).toInt().coerceIn(0, 1279)
-                val y720 = (event.y / v.height * 720f).toInt().coerceIn(0, 719)
-                lifecycleScope.launch(Dispatchers.Default) {
-                    EngineRuntime.device.tap(x1280, y720, jitterPx = 0)
-                }
+            if (!binding.swManualControl.isChecked || v.width <= 0 || v.height <= 0) {
+                return@setOnTouchListener false
             }
-            true
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.x
+                    downY = event.y
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    val x1 = (downX / v.width * 1280f).toInt().coerceIn(0, 1279)
+                    val y1 = (downY / v.height * 720f).toInt().coerceIn(0, 719)
+                    val x2 = (event.x / v.width * 1280f).toInt().coerceIn(0, 1279)
+                    val y2 = (event.y / v.height * 720f).toInt().coerceIn(0, 719)
+                    val dist = kotlin.math.hypot((x2 - x1).toDouble(), (y2 - y1).toDouble())
+                    lifecycleScope.launch(Dispatchers.Default) {
+                        if (dist > 25.0) {
+                            EngineRuntime.device.swipe(x1, y1, x2, y2, 280)
+                        } else {
+                            EngineRuntime.device.tap(x2, y2, jitterPx = 0)
+                        }
+                    }
+                    true
+                }
+                else -> true
+            }
         }
 
         binding.btnAuthShizuku.setOnClickListener {
@@ -338,6 +357,7 @@ class MainActivity : AppCompatActivity() {
     private fun refreshStatus() {
         val dev = EngineRuntime.device
         val sm = EngineRuntime.stateMachine
+        val activeMode = EngineRuntime.config.loadUserSettings().runMode
         binding.tvStatsSummary.text = "已完成 ${sm.completedRuns} 局 · 掉落 ${sm.dropCount} 件"
         binding.tvShizukuBadge.text = when {
             !dev.isShizukuAvailable() -> "Shizuku 状态: 未运行（请先启动 Shizuku）"
@@ -348,6 +368,14 @@ class MainActivity : AppCompatActivity() {
             "运行屏幕：1280×720 虚拟屏 (ID=${dev.virtualDisplay.displayId})"
         } else {
             "运行屏幕：未创建"
+        }
+        // Sync home task card buttons with live running state
+        for (i in 0 until binding.llTaskList.childCount) {
+            val card = binding.llTaskList.getChildAt(i) as? MaterialCardView ?: continue
+            val row = card.getChildAt(0) as? LinearLayout ?: continue
+            val btn = row.getChildAt(1) as? Button ?: continue
+            val mode = RunMode.entries.getOrNull(i) ?: continue
+            btn.text = if (sm.isRunning && activeMode == mode) "停止" else "启动"
         }
     }
 }
