@@ -68,7 +68,17 @@ class MaaPipelineEngine(
         return null
     }
 
+    fun matchNodeByName(frame: Mat, name: String): Pair<Int, Int>? {
+        if (!loaded) loadAllPipelines()
+        val node = nodes[name] ?: return null
+        return evaluateNode(frame, name, node)
+    }
+
     private fun evaluateNode(frame: Mat, name: String, node: JsonObject): Pair<Int, Int>? {
+        val recogEl = node.get("recognition")
+        if (recogEl != null && recogEl.isJsonObject) {
+            return evaluateV2Recognition(frame, name, recogEl.asJsonObject)
+        }
         val recog = node.str("recognition") ?: "DirectHit"
         val roiXYWH = node.intList("roi")
         val roiXYXY = roiXYWH?.takeIf { it.size == 4 }?.let { r ->
@@ -105,6 +115,44 @@ class MaaPipelineEngine(
                 if (ratio >= 0.05) {
                     ((roi[0] + roi[2]) / 2) to ((roi[1] + roi[3]) / 2)
                 } else null
+            }
+            else -> null
+        }
+    }
+
+    private fun evaluateV2Recognition(frame: Mat, name: String, recogObj: JsonObject): Pair<Int, Int>? {
+        val type = recogObj.str("type") ?: return null
+        val param = recogObj.getAsJsonObject("param") ?: JsonObject()
+        return when (type) {
+            "Or" -> {
+                val arr = param.getAsJsonArray("any_of") ?: return null
+                for (el in arr) {
+                    if (!el.isJsonObject) continue
+                    val subRec = el.asJsonObject.getAsJsonObject("recognition") ?: continue
+                    val hit = evaluateV2Recognition(frame, name, subRec)
+                    if (hit != null) return hit
+                }
+                null
+            }
+            "TemplateMatch" -> {
+                val roiXYWH = param.intList("roi")
+                val roiXYXY = roiXYWH?.takeIf { it.size == 4 }?.let { r ->
+                    listOf(r[0], r[1], r[0] + r[2], r[1] + r[3])
+                }
+                val templates = extractStringList(param.get("template"))
+                val threshold = param.dbl("threshold", 0.78)
+                for (tpl in templates) {
+                    val rule = TemplateRule(
+                        name = name,
+                        template = "maafgo/image/$tpl",
+                        threshold = threshold,
+                        matchMode = "bgr",
+                        searchRoi = roiXYXY
+                    )
+                    val res = matcher.matchRule(frame, rule)
+                    if (res.matched) return res.centerX to res.centerY
+                }
+                null
             }
             else -> null
         }
