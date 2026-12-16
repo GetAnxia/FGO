@@ -34,7 +34,7 @@ class ShizukuController(private val context: Context) {
             .daemon(false)
             .processNameSuffix("shizuku_shell")
             .debuggable(false)
-            .version(2)
+            .version(3)
     }
 
     private val connection = object : ServiceConnection {
@@ -105,13 +105,14 @@ class ShizukuController(private val context: Context) {
         if (did <= 0) return false
 
         return try {
-            val cmd = "am start --display $did -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p $pkg"
-            val rc = svc.execCommand(cmd)
-            if (rc != 0) {
-                svc.execCommand("am start --display $did -n $pkg/jp.delightworks.Fgo.player.AndroidPlugin")
+            val rc = svc.launchOnDisplay(pkg, did)
+            if (rc == 0) {
+                LogBus.i("已在 1280×720 无头虚拟屏 (displayId=$did) 成功拉起 $pkg")
+                true
+            } else {
+                LogBus.i("拉起 $pkg 返回码 $rc，请检查该包名是否已安装")
+                false
             }
-            LogBus.i("已在 1280×720 虚拟屏 (displayId=$did) 启动 $pkg")
-            true
         } catch (e: Throwable) {
             LogBus.i("虚拟屏启动游戏失败: ${e.message}")
             false

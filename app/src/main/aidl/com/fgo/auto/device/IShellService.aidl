@@ -2,6 +2,9 @@ package com.fgo.auto.device;
 
 interface IShellService {
     void destroy();
+    int createHeadlessDisplay(int width, int height, int dpi);
+    void releaseHeadlessDisplay();
+    int launchOnDisplay(String packageName, int displayId);
     byte[] screencapPng();
     byte[] screencapDisplayPng(int displayId);
     int execCommand(String cmd);
