@@ -8,14 +8,14 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 
-enum class RunMode(val label: String) {
-    INFINITE_FARM("周回无限刷"),
-    FREE_QUEST("自由关卡首通"),
-    MAIN_STORY("主线剧情推进"),
-    INTERLUDE("幕间物语"),
-    STRENGTHENING("强化关卡"),
-    ADVANCED_QUEST("进阶关卡"),
-    ORT_TOTAL_WAR("ORT 总体战")
+enum class RunMode(val label: String, val desc: String) {
+    INFINITE_FARM("无限刷模式", "打完一局后自动再次开始循环"),
+    FREE_QUEST("自由关卡专清", "按起点章节探索并清除未完成自由关卡"),
+    MAIN_STORY("主线剧情推进", "自动推进主线关卡与跳过剧情"),
+    INTERLUDE("幕间物语专清", "只进入未完成幕间物语，自动跳过自由关卡"),
+    STRENGTHENING("强化关卡专清", "跳过未解锁项，检查底部后回扫上方"),
+    ADVANCED_QUEST("进阶关卡专清", "跳过已获取奖励，当前页无目标时下滑查找"),
+    ORT_TOTAL_WAR("ORT 总体战", "独立单骑模式（支持一阶段/二阶段飞碟形态）")
 }
 
 enum class DefeatAction(val label: String) {
@@ -26,49 +26,72 @@ enum class DefeatAction(val label: String) {
 }
 
 data class UserSettings(
-    // 运行模式与次数
+    // 设备与虚拟屏
+    val gamePackage: String = "com.bilibili.fatego",
+    val useVirtualDisplay: Boolean = true,
+
+    // 模式与循环
     val runMode: RunMode = RunMode.INFINITE_FARM,
-    val maxRuns: Int = 0, // 0 = 无限
+    val maxRuns: Int = 0,
+    val stopAfterVictory: Boolean = false,
+    val repeatQuestContinue: Boolean = true,
     val freeQuestStartChapter: String = "冬木",
+    val freeQuestNonTargetRetreat: Boolean = true,
+    val ortLocalOptimal: Boolean = false,
     val ortPhaseTwo: Boolean = false,
 
-    // 体力补充（苹果细分）
+    // 体力与四种苹果独立额度（填 0 表示不使用）
     val refillEnabled: Boolean = true,
-    val useCopperApple: Boolean = true,
-    val useBronzeApple: Boolean = true,
-    val useSilverApple: Boolean = true,
-    val useGoldApple: Boolean = true,
+    val goldAppleQuota: Int = 20,
+    val silverAppleQuota: Int = 20,
+    val bronzeAppleQuota: Int = 20,
+    val copperAppleQuota: Int = 20,
     val useSaintQuartz: Boolean = false,
-    val maxRefills: Int = 20,
 
     // 助战策略
     val supportClassFilter: String = "任意",
-    val supportScrollList: Boolean = true,
     val supportRefreshList: Boolean = true,
-    val supportMaxRefreshes: Int = 3,
     val autoSendFriendRequest: Boolean = false,
 
-    // 战斗策略
+    // 战斗与战败
     val useSkills: Boolean = true,
-    val reuseSkillsAfterCooldown: Boolean = true,
     val useReadyNp: Boolean = true,
-    val useMultipleReadyNps: Boolean = true,
     val preferSameColorChain: Boolean = true,
-    val preferHighCritCards: Boolean = true,
     val defeatAction: DefeatAction = DefeatAction.PAUSE,
-
-    // 剧情与掉落停止
     val storySkip: Boolean = true,
-    val dropStopEnabled: Boolean = false,
-    val dropStopMaterial: String = "凶骨",
-    val dropStopTargetCount: Int = 10,
 
-    // 引擎与安全
-    val gamePackage: String = "com.bilibili.fatego",
-    val useVirtualDisplay: Boolean = true,
+    // 结算掉落/羁绊停止（支持多素材：凶骨=30,英雄之证=20）
+    val dropStopEnabled: Boolean = false,
+    val dropStopMode: String = "cumulative", // cumulative / any_hit
+    val dropTargetsExpr: String = "凶骨=30,英雄之证=20",
+
+    // 识别与冷却参数
+    val startClickCooldownSec: Int = 6,
+    val templateThreshold: Double = 0.85,
     val unknownPauseSeconds: Int = 25,
     val pollIntervalMs: Long = 350L
-)
+) {
+    val useCopperApple: Boolean get() = copperAppleQuota > 0
+    val useBronzeApple: Boolean get() = bronzeAppleQuota > 0
+    val useSilverApple: Boolean get() = silverAppleQuota > 0
+    val useGoldApple: Boolean get() = goldAppleQuota > 0
+    val maxRefills: Int get() = goldAppleQuota + silverAppleQuota + bronzeAppleQuota + copperAppleQuota
+    val dropStopMaterial: String get() = parseDropTargets().keys.firstOrNull() ?: "凶骨"
+    val dropStopTargetCount: Int get() = parseDropTargets().values.firstOrNull() ?: 10
+
+    fun parseDropTargets(): Map<String, Int> {
+        val map = linkedMapOf<String, Int>()
+        dropTargetsExpr.split(",", "，").forEach { part ->
+            val kv = part.trim().split("=")
+            if (kv.size == 2) {
+                val k = kv[0].trim()
+                val v = kv[1].trim().toIntOrNull()
+                if (k.isNotEmpty() && v != null && v > 0) map[k] = v
+            }
+        }
+        return map
+    }
+}
 
 class FgoConfig(private val context: Context) {
 
@@ -89,10 +112,11 @@ class FgoConfig(private val context: Context) {
         "繁中MyCard (com.komoe.fgomycard)" to "com.komoe.fgomycard"
     )
 
-    val dropMaterials = listOf(
-        "凶骨", "英雄之证", "虚影之尘", "龙之牙", "世界树之种",
-        "八连双晶", "凤凰羽毛", "无间齿轮", "禁断书页", "混沌之爪",
-        "蛮神心脏", "真理之卵", "煌星碎片", "悠久果实", "鬼炎鬼灯"
+    val chapters = listOf(
+        "冬木", "奥尔良", "七丘之城", "俄刻阿诺斯", "伦敦", "合众为一",
+        "卡美洛", "巴比伦尼亚", "新宿", "雅戈泰", "下总国", "塞勒姆",
+        "2.1 永久冻土帝国", "2.2 无间冰焰世纪", "2.3 人智统合真国", "2.4 创世灭亡轮回",
+        "2.5 亚特兰蒂斯", "2.5.2 奥林波斯", "2.6 妖精圆桌领域", "2.7 黄金树海纪行"
     )
 
     val supportClasses = listOf(
@@ -151,35 +175,35 @@ class FgoConfig(private val context: Context) {
         val defeat = DefeatAction.entries.firstOrNull { it.name == defeatName } ?: DefeatAction.PAUSE
 
         return UserSettings(
+            gamePackage = prefs.getString("game_package", "com.bilibili.fatego") ?: "com.bilibili.fatego",
+            useVirtualDisplay = prefs.getBoolean("use_virtual_display", true),
             runMode = mode,
             maxRuns = prefs.getInt("max_runs", 0),
+            stopAfterVictory = prefs.getBoolean("stop_after_victory", false),
+            repeatQuestContinue = prefs.getBoolean("repeat_continue", true),
             freeQuestStartChapter = prefs.getString("fq_chapter", "冬木") ?: "冬木",
+            freeQuestNonTargetRetreat = prefs.getBoolean("fq_non_target_retreat", true),
+            ortLocalOptimal = prefs.getBoolean("ort_local_opt", false),
             ortPhaseTwo = prefs.getBoolean("ort_phase_two", false),
             refillEnabled = prefs.getBoolean("refill_enabled", true),
-            useCopperApple = prefs.getBoolean("use_copper_apple", true),
-            useBronzeApple = prefs.getBoolean("use_bronze_apple", true),
-            useSilverApple = prefs.getBoolean("use_silver_apple", true),
-            useGoldApple = prefs.getBoolean("use_gold_apple", true),
+            goldAppleQuota = prefs.getInt("gold_quota", 20),
+            silverAppleQuota = prefs.getInt("silver_quota", 20),
+            bronzeAppleQuota = prefs.getInt("bronze_quota", 20),
+            copperAppleQuota = prefs.getInt("copper_quota", 20),
             useSaintQuartz = prefs.getBoolean("use_sq", false),
-            maxRefills = prefs.getInt("max_refills", 20),
             supportClassFilter = prefs.getString("support_class", "任意") ?: "任意",
-            supportScrollList = prefs.getBoolean("support_scroll", true),
             supportRefreshList = prefs.getBoolean("support_refresh", true),
-            supportMaxRefreshes = prefs.getInt("support_max_refreshes", 3),
             autoSendFriendRequest = prefs.getBoolean("auto_friend_req", false),
             useSkills = prefs.getBoolean("use_skills", true),
-            reuseSkillsAfterCooldown = prefs.getBoolean("reuse_skills", true),
             useReadyNp = prefs.getBoolean("use_ready_np", true),
-            useMultipleReadyNps = prefs.getBoolean("use_multi_np", true),
             preferSameColorChain = prefs.getBoolean("prefer_same_color_chain", true),
-            preferHighCritCards = prefs.getBoolean("prefer_high_crit", true),
             defeatAction = defeat,
             storySkip = prefs.getBoolean("story_skip", true),
             dropStopEnabled = prefs.getBoolean("drop_stop_enabled", false),
-            dropStopMaterial = prefs.getString("drop_stop_material", "凶骨") ?: "凶骨",
-            dropStopTargetCount = prefs.getInt("drop_stop_count", 10),
-            gamePackage = prefs.getString("game_package", "com.bilibili.fatego") ?: "com.bilibili.fatego",
-            useVirtualDisplay = prefs.getBoolean("use_virtual_display", true),
+            dropStopMode = prefs.getString("drop_stop_mode", "cumulative") ?: "cumulative",
+            dropTargetsExpr = prefs.getString("drop_targets_expr", "凶骨=30,英雄之证=20") ?: "凶骨=30,英雄之证=20",
+            startClickCooldownSec = prefs.getInt("start_cooldown_sec", 6),
+            templateThreshold = prefs.getFloat("template_threshold", 0.85f).toDouble(),
             unknownPauseSeconds = prefs.getInt("unknown_pause_seconds", 25),
             pollIntervalMs = prefs.getLong("poll_interval_ms", 350L)
         )
@@ -187,35 +211,35 @@ class FgoConfig(private val context: Context) {
 
     fun saveUserSettings(s: UserSettings) {
         prefs.edit()
+            .putString("game_package", s.gamePackage)
+            .putBoolean("use_virtual_display", s.useVirtualDisplay)
             .putString("run_mode", s.runMode.name)
             .putInt("max_runs", s.maxRuns)
+            .putBoolean("stop_after_victory", s.stopAfterVictory)
+            .putBoolean("repeat_continue", s.repeatQuestContinue)
             .putString("fq_chapter", s.freeQuestStartChapter)
+            .putBoolean("fq_non_target_retreat", s.freeQuestNonTargetRetreat)
+            .putBoolean("ort_local_opt", s.ortLocalOptimal)
             .putBoolean("ort_phase_two", s.ortPhaseTwo)
             .putBoolean("refill_enabled", s.refillEnabled)
-            .putBoolean("use_copper_apple", s.useCopperApple)
-            .putBoolean("use_bronze_apple", s.useBronzeApple)
-            .putBoolean("use_silver_apple", s.useSilverApple)
-            .putBoolean("use_gold_apple", s.useGoldApple)
+            .putInt("gold_quota", s.goldAppleQuota)
+            .putInt("silver_quota", s.silverAppleQuota)
+            .putInt("bronze_quota", s.bronzeAppleQuota)
+            .putInt("copper_quota", s.copperAppleQuota)
             .putBoolean("use_sq", s.useSaintQuartz)
-            .putInt("max_refills", s.maxRefills)
             .putString("support_class", s.supportClassFilter)
-            .putBoolean("support_scroll", s.supportScrollList)
             .putBoolean("support_refresh", s.supportRefreshList)
-            .putInt("support_max_refreshes", s.supportMaxRefreshes)
             .putBoolean("auto_friend_req", s.autoSendFriendRequest)
             .putBoolean("use_skills", s.useSkills)
-            .putBoolean("reuse_skills", s.reuseSkillsAfterCooldown)
             .putBoolean("use_ready_np", s.useReadyNp)
-            .putBoolean("use_multi_np", s.useMultipleReadyNps)
             .putBoolean("prefer_same_color_chain", s.preferSameColorChain)
-            .putBoolean("prefer_high_crit", s.preferHighCritCards)
             .putString("defeat_action", s.defeatAction.name)
             .putBoolean("story_skip", s.storySkip)
             .putBoolean("drop_stop_enabled", s.dropStopEnabled)
-            .putString("drop_stop_material", s.dropStopMaterial)
-            .putInt("drop_stop_count", s.dropStopTargetCount)
-            .putString("game_package", s.gamePackage)
-            .putBoolean("use_virtual_display", s.useVirtualDisplay)
+            .putString("drop_stop_mode", s.dropStopMode)
+            .putString("drop_targets_expr", s.dropTargetsExpr)
+            .putInt("start_cooldown_sec", s.startClickCooldownSec)
+            .putFloat("template_threshold", s.templateThreshold.toFloat())
             .putInt("unknown_pause_seconds", s.unknownPauseSeconds)
             .putLong("poll_interval_ms", s.pollIntervalMs)
             .apply()

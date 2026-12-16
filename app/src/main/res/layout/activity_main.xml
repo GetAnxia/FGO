@@ -1,418 +1,595 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="14dp">
+    android:background="#F6F5FA"
+    android:orientation="vertical">
 
+    <!-- Top Header -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:layout_height="52dp"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp">
 
         <TextView
-            android:layout_width="match_parent"
+            android:id="@+id/tvTopTitle"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="FGO Auto (1280×720 · Shizuku)"
-            android:textSize="21sp"
+            android:layout_weight="1"
+            android:text="FGO Auto / 主页"
+            android:textColor="#1C1B1F"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvShizukuStatus"
-            android:layout_width="match_parent"
+            android:id="@+id/tvTopStatus"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Shizuku 状态: 检测中..."
-            android:textSize="13sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnAuthShizuku"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="授权 Shizuku" />
-
-            <Button
-                android:id="@+id/btnStartOverlay"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:text="启动悬浮窗" />
-        </LinearLayout>
-
-        <CheckBox
-            android:id="@+id/cbUseVirtualDisplay"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:checked="true"
-            android:text="启用 1280×720 虚拟屏后台挂机（Anxia-Android 模式）" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="游戏版本：" />
-
-            <Spinner
-                android:id="@+id/spGamePackage"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1" />
-        </LinearLayout>
-
-        <EditText
-            android:id="@+id/etCustomPackage"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="可选：自定义包名（渠道服/双开分身留空则用上方所选）"
-            android:singleLine="true"
-            android:textSize="13sp" />
-
-        <!-- 任务模式 -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="一、任务模式与次数"
-            android:textSize="15sp"
+            android:text="就绪"
+            android:textColor="#6750A4"
+            android:textSize="13sp"
             android:textStyle="bold" />
-
-        <Spinner
-            android:id="@+id/spRunMode"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="4dp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="目标刷本次数（0=无限）：" />
-
-            <EditText
-                android:id="@+id/etMaxRuns"
-                android:layout_width="80dp"
-                android:layout_height="wrap_content"
-                android:inputType="number"
-                android:text="0" />
-        </LinearLayout>
-
-        <CheckBox
-            android:id="@+id/cbStorySkip"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="主线/幕间剧情自动跳过" />
-
-        <!-- 助战策略 -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="二、助战筛选设置"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="优先助战职阶：" />
-
-            <Spinner
-                android:id="@+id/spSupportClass"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1" />
-        </LinearLayout>
-
-        <CheckBox
-            android:id="@+id/cbSupportRefresh"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="未找到时自动滚动/刷新助战列表" />
-
-        <CheckBox
-            android:id="@+id/cbAutoFriendReq"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:checked="false"
-            android:text="结算时自动发送好友申请" />
-
-        <!-- 体力与苹果 -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="三、体力补充（苹果消耗顺序：铜→银→金）"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <CheckBox
-            android:id="@+id/cbRefill"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="开启自动体力补充" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <CheckBox
-                android:id="@+id/cbCopperApple"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:checked="true"
-                android:text="赤铜" />
-
-            <CheckBox
-                android:id="@+id/cbBronzeApple"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:checked="true"
-                android:text="青铜" />
-
-            <CheckBox
-                android:id="@+id/cbSilverApple"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:checked="true"
-                android:text="白银" />
-
-            <CheckBox
-                android:id="@+id/cbGoldApple"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:checked="true"
-                android:text="黄金" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <CheckBox
-                android:id="@+id/cbSaintQuartz"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="false"
-                android:text="允许圣晶石" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:text="上限：" />
-
-            <EditText
-                android:id="@+id/etMaxRefills"
-                android:layout_width="70dp"
-                android:layout_height="wrap_content"
-                android:inputType="number"
-                android:text="20" />
-        </LinearLayout>
-
-        <!-- 战斗与战败 -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="四、战斗与战败策略"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <CheckBox
-            android:id="@+id/cbUseSkills"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="自动释放前排从者技能" />
-
-        <CheckBox
-            android:id="@+id/cbUseNp"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="优先释放就绪宝具（支持多宝具连发）" />
-
-        <CheckBox
-            android:id="@+id/cbSameColor"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="优先同色指令卡连携（红/蓝/绿 Chain）" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="战败处理策略：" />
-
-            <Spinner
-                android:id="@+id/spDefeatAction"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1" />
-        </LinearLayout>
-
-        <!-- 掉落停止 -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="五、结算掉落素材停止"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <CheckBox
-            android:id="@+id/cbDropStop"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:checked="false"
-            android:text="启用指定素材掉落达标自动停止" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <Spinner
-                android:id="@+id/spDropMaterial"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="目标数：" />
-
-            <EditText
-                android:id="@+id/etDropCount"
-                android:layout_width="64dp"
-                android:layout_height="wrap_content"
-                android:inputType="number"
-                android:text="10" />
-        </LinearLayout>
-
-        <!-- 安全与性能 -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="六、安全暂停与识别速度"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="未知画面暂停(秒)：" />
-
-            <EditText
-                android:id="@+id/etUnknownPause"
-                android:layout_width="64dp"
-                android:layout_height="wrap_content"
-                android:inputType="number"
-                android:text="25" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:text="轮询(ms)：" />
-
-            <EditText
-                android:id="@+id/etPollMs"
-                android:layout_width="70dp"
-                android:layout_height="wrap_content"
-                android:inputType="number"
-                android:text="350" />
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/btnSaveSettings"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="保存全部配置" />
-
-        <!-- 日志 -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="实时运行日志"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/btnClearLogs"
-                style="?android:attr/buttonBarButtonStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="清空" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvLogs"
-            android:layout_width="match_parent"
-            android:layout_height="220dp"
-            android:background="#1E1E1E"
-            android:fontFamily="monospace"
-            android:padding="8dp"
-            android:textColor="#00E676"
-            android:textSize="11sp" />
-
     </LinearLayout>
-</ScrollView>
+
+    <!-- Tab Content Container -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- ==================== TAB 1: 主页 ==================== -->
+        <ScrollView
+            android:id="@+id/tabHome"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingHorizontal="14dp"
+            android:paddingBottom="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- 统计卡片 -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tvStatsSummary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="已完成 0 局 · 掉落 0 件 · 吃苹果 0 次"
+                            android:textColor="#1C1B1F"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvShizukuBadge"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Shizuku 状态: 检测中..."
+                            android:textColor="#49454F"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 任务列表容器（动态生成 7 大模式卡片，类似 Anxia 脚本列表） -->
+                <LinearLayout
+                    android:id="@+id/llTaskList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <!-- 底部运行屏幕状态卡片 -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tvScreenState"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="运行屏幕：未创建"
+                            android:textColor="#1C1B1F"
+                            android:textSize="14sp" />
+
+                        <Button
+                            android:id="@+id/btnPrepareVdHome"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="准备虚拟屏" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ==================== TAB 2: 画面 ==================== -->
+        <ScrollView
+            android:id="@+id/tabScreen"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingHorizontal="14dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- 16:9 虚拟屏实时预览画布 -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="210dp"
+                    app:cardBackgroundColor="#E8E4F0"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="1dp">
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent">
+
+                        <ImageView
+                            android:id="@+id/ivVirtualPreview"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitCenter" />
+
+                        <TextView
+                            android:id="@+id/tvPreviewHint"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:text="请先点击下方「准备虚拟屏」启动后台虚拟屏"
+                            android:textColor="#49454F"
+                            android:textSize="13sp" />
+                    </FrameLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 手动控制开关 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="手动控制（开启后可直接点击上方预览画面操作 FGO）"
+                        android:textColor="#1C1B1F"
+                        android:textSize="13sp" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/swManualControl"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <!-- 3 个快捷操作按钮 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnPrepareVdScreen"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="准备虚拟屏"
+                        android:textSize="12sp" />
+
+                    <Button
+                        android:id="@+id/btnRefreshFrame"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="6dp"
+                        android:layout_weight="1"
+                        android:text="截图刷新"
+                        android:textSize="12sp" />
+
+                    <Button
+                        android:id="@+id/btnToggleOverlay"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="开启悬浮球"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- 实时日志 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="实时日志"
+                        android:textColor="#6750A4"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnClearLogs"
+                        style="?android:attr/buttonBarButtonStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="清空" />
+                </LinearLayout>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="240dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="1dp">
+
+                    <TextView
+                        android:id="@+id/tvLogs"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:fontFamily="monospace"
+                        android:padding="10dp"
+                        android:textColor="#1C1B1F"
+                        android:textSize="11sp" />
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- ==================== TAB 3: 设置 ==================== -->
+        <ScrollView
+            android:id="@+id/tabSettings"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingHorizontal="14dp"
+            android:paddingBottom="16dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- 卡片 1: 设备与环境 -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="设备与环境"
+                            android:textColor="#6750A4"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnAuthShizuku"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="授权并连接 Shizuku" />
+
+                        <CheckBox
+                            android:id="@+id/cbUseVirtualDisplay"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="启用 1280×720 后台虚拟屏模式" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="游戏版本 / 包名："
+                            android:textSize="13sp" />
+
+                        <Spinner
+                            android:id="@+id/spGamePackage"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp" />
+
+                        <EditText
+                            android:id="@+id/etCustomPackage"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="可选：自定义包名（渠道服/双开分身）"
+                            android:singleLine="true"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 卡片 2: 任务与补体力（对齐桌面 FGO_AI） -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="任务与补体力"
+                            android:textColor="#6750A4"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="自由关卡起点：" />
+
+                            <Spinner
+                                android:id="@+id/spChapter"
+                                android:layout_width="0dp"
+                                android:layout_height="44dp"
+                                android:layout_weight="1" />
+                        </LinearLayout>
+
+                        <CheckBox
+                            android:id="@+id/cbFqNonTargetRetreat"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="自由关卡：非目标地图退出找目标" />
+
+                        <CheckBox
+                            android:id="@+id/cbOrtPhaseTwo"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="ORT 总体战：二阶段（飞碟形态）" />
+
+                        <CheckBox
+                            android:id="@+id/cbRepeatContinue"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="战后连续出击弹窗：点击「连续出击」" />
+
+                        <CheckBox
+                            android:id="@+id/cbRefill"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="体力不足自动补充（主线同样生效）" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="苹果额度（填 0 表示不使用）："
+                            android:textSize="12sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <EditText
+                                android:id="@+id/etGoldQuota"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:hint="金"
+                                android:inputType="number"
+                                android:text="20" />
+
+                            <EditText
+                                android:id="@+id/etSilverQuota"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:hint="银"
+                                android:inputType="number"
+                                android:text="20" />
+
+                            <EditText
+                                android:id="@+id/etBronzeQuota"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:hint="青铜"
+                                android:inputType="number"
+                                android:text="20" />
+
+                            <EditText
+                                android:id="@+id/etCopperQuota"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:hint="赤铜"
+                                android:inputType="number"
+                                android:text="20" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="开局冷却(秒):" />
+
+                            <EditText
+                                android:id="@+id/etStartCooldown"
+                                android:layout_width="56dp"
+                                android:layout_height="wrap_content"
+                                android:inputType="number"
+                                android:text="6" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:text="匹配阈值:" />
+
+                            <EditText
+                                android:id="@+id/etThreshold"
+                                android:layout_width="64dp"
+                                android:layout_height="wrap_content"
+                                android:inputType="numberDecimal"
+                                android:text="0.85" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 卡片 3: 战斗、助战与掉落停止 -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="战斗、助战与掉落停止"
+                            android:textColor="#6750A4"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <Spinner
+                            android:id="@+id/spSupportClass"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp" />
+
+                        <CheckBox
+                            android:id="@+id/cbUseSkills"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="自动释放前排技能" />
+
+                        <CheckBox
+                            android:id="@+id/cbUseNp"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="优先释放就绪宝具（多宝具连发）" />
+
+                        <CheckBox
+                            android:id="@+id/cbSameColor"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="优先同色指令卡连携" />
+
+                        <CheckBox
+                            android:id="@+id/cbStorySkip"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="主线/幕间剧情自动跳过" />
+
+                        <Spinner
+                            android:id="@+id/spDefeatAction"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp" />
+
+                        <CheckBox
+                            android:id="@+id/cbDropStop"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="启用结算掉落素材达标自动停止" />
+
+                        <EditText
+                            android:id="@+id/etDropTargets"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="格式：凶骨=30,英雄之证=20"
+                            android:singleLine="true"
+                            android:text="凶骨=30,英雄之证=20"
+                            android:textSize="13sp" />
+
+                        <Button
+                            android:id="@+id/btnSaveSettings"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="保存全部配置" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+
+    <!-- Bottom Navigation Bar (Anxia-Android style: 主页 / 画面 / 设置) -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFFFFF"
+        app:menu="@menu/bottom_nav_menu" />
+</LinearLayout>

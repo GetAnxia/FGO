@@ -17,11 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import com.fgo.auto.LogBus
-import com.fgo.auto.device.ShizukuController
-import com.fgo.auto.engine.FgoConfig
-import com.fgo.auto.engine.StateMachine
-import com.fgo.auto.vision.OcrEngine
-import com.fgo.auto.vision.TemplateMatcher
+import com.fgo.auto.engine.EngineRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,8 +25,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Foreground service hosting the draggable floating control bar over FGO.
- * Owns ShizukuController, TemplateMatcher, OcrEngine, and StateMachine.
+ * Foreground service hosting the draggable floating control bar backed by EngineRuntime.
  */
 class FloatingControlService : Service() {
 
@@ -40,34 +35,21 @@ class FloatingControlService : Service() {
     private lateinit var btnToggle: Button
     private lateinit var tvStatus: TextView
 
-    private lateinit var device: ShizukuController
-    private lateinit var matcher: TemplateMatcher
-    private lateinit var ocr: OcrEngine
-    private lateinit var config: FgoConfig
-    private lateinit var stateMachine: StateMachine
-
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         startForeground(101, createNotification())
-
-        config = FgoConfig(this).apply { loadProfile() }
-        device = ShizukuController(this).apply { bind() }
-        matcher = TemplateMatcher(this)
-        ocr = OcrEngine(this)
-        stateMachine = StateMachine(device, matcher, ocr, config)
-
+        EngineRuntime.ensureInit(this)
+        if (!EngineRuntime.device.isConnected()) {
+            EngineRuntime.device.bind()
+        }
         createOverlay()
         observeStatus()
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        stateMachine.stop()
-        device.unbind()
-        matcher.releaseAll()
-        ocr.close()
         scope.cancel()
         if (::overlayView.isInitialized) {
             windowManager.removeView(overlayView)
@@ -77,16 +59,12 @@ class FloatingControlService : Service() {
     private fun createNotification(): Notification {
         val channelId = "fgo_auto_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel(
-                channelId,
-                "FGO Auto 悬浮控制",
-                NotificationManager.IMPORTANCE_LOW
-            )
+            val ch = NotificationChannel(channelId, "FGO Auto 悬浮控制", NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
         return NotificationCompat.Builder(this, channelId)
-            .setContentTitle("FGO Auto 运行中")
-            .setContentText("点击游戏内悬浮窗可随时开始或暂停")
+            .setContentTitle("FGO Auto 后台运行中")
+            .setContentText("支持 1280×720 虚拟屏后台挂机")
             .setSmallIcon(android.R.drawable.ic_media_play)
             .build()
     }
@@ -96,7 +74,7 @@ class FloatingControlService : Service() {
 
         overlayView = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.parseColor("#CC1E1E1E"))
+            setBackgroundColor(Color.parseColor("#DD1C1B1F"))
             setPadding(16, 10, 16, 10)
             gravity = Gravity.CENTER_VERTICAL
         }
@@ -109,20 +87,16 @@ class FloatingControlService : Service() {
         }
 
         btnToggle = Button(this).apply {
-            text = "开始"
+            text = if (EngineRuntime.stateMachine.isRunning) "停止" else "开始"
             textSize = 12f
             setOnClickListener {
-                if (stateMachine.isRunning) {
-                    stateMachine.stop()
+                if (EngineRuntime.stateMachine.isRunning) {
+                    EngineRuntime.stop()
                     text = "开始"
                 } else {
-                    val s = config.loadUserSettings()
-                    device.useVirtualDisplay = s.useVirtualDisplay
-                    if (s.useVirtualDisplay && !device.virtualDisplay.isActive) {
-                        device.launchFgoInVirtualDisplay(s.gamePackage)
-                    }
-                    stateMachine.start(scope)
-                    if (stateMachine.isRunning) text = "停止"
+                    val mode = EngineRuntime.config.loadUserSettings().runMode
+                    EngineRuntime.startWithMode(mode)
+                    if (EngineRuntime.stateMachine.isRunning) text = "停止"
                 }
             }
         }
@@ -152,7 +126,6 @@ class FloatingControlService : Service() {
             y = 120
         }
 
-        // Allow dragging the floating bar
         var initX = 0
         var initY = 0
         var touchX = 0f
@@ -183,7 +156,7 @@ class FloatingControlService : Service() {
         scope.launch {
             LogBus.status.collect { st ->
                 tvStatus.text = st
-                btnToggle.text = if (stateMachine.isRunning) "停止" else "开始"
+                btnToggle.text = if (EngineRuntime.stateMachine.isRunning) "停止" else "开始"
             }
         }
     }

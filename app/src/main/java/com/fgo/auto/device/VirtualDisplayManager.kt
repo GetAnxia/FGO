@@ -1,6 +1,7 @@
 package com.fgo.auto.device
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
@@ -12,8 +13,7 @@ import org.opencv.imgproc.Imgproc
 
 /**
  * Anxia-Android style 1280x720 VirtualDisplay manager.
- * Creates a dedicated 1280x720 virtual screen so FGO can run in the background
- * with native 1280x720 zero-crop pixel alignment and ultra-fast ImageReader capture.
+ * Supports both OpenCV Mat capture (for automation) and Bitmap capture (for live UI preview).
  */
 class VirtualDisplayManager(private val context: Context) {
 
@@ -23,6 +23,10 @@ class VirtualDisplayManager(private val context: Context) {
 
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
+
+    @Volatile
+    var latestPreviewBitmap: Bitmap? = null
+        private set
 
     val displayId: Int
         get() = virtualDisplay?.display?.displayId ?: -1
@@ -50,7 +54,7 @@ class VirtualDisplayManager(private val context: Context) {
             )
             virtualDisplay = vd
             val id = vd.display.displayId
-            LogBus.i("虚拟屏创建成功: 1280×720 (displayId=$id)")
+            LogBus.i("虚拟屏已创建: 1280×720 (displayId=$id)")
             id
         } catch (e: Throwable) {
             LogBus.i("创建虚拟屏失败: ${e.message}")
@@ -60,8 +64,7 @@ class VirtualDisplayManager(private val context: Context) {
     }
 
     /**
-     * Ultra-fast zero-shell frame capture directly from VirtualDisplay ImageReader.
-     * Returns a 1280x720 BGR Mat (caller MUST release).
+     * Captures latest frame as a 1280x720 BGR Mat and updates latestPreviewBitmap.
      */
     fun captureBgr(): Mat? {
         val reader = imageReader ?: return null
@@ -78,17 +81,24 @@ class VirtualDisplayManager(private val context: Context) {
             val rowStride = plane.rowStride
             val rowPadding = rowStride - pixelStride * width
 
-            val rgbaMat = Mat(height, width + rowPadding / pixelStride, CvType.CV_8UC4)
+            val fullW = width + rowPadding / pixelStride
+            val bmp = Bitmap.createBitmap(fullW, height, Bitmap.Config.ARGB_8888)
+            buffer.rewind()
+            bmp.copyPixelsFromBuffer(buffer)
+            val croppedBmp = if (rowPadding > 0) {
+                Bitmap.createBitmap(bmp, 0, 0, width, height).also { bmp.recycle() }
+            } else {
+                bmp
+            }
+            latestPreviewBitmap = croppedBmp
+
+            // Convert buffer to OpenCV BGR Mat
+            buffer.rewind()
+            val rgbaMat = Mat(height, fullW, CvType.CV_8UC4)
             val bytes = ByteArray(buffer.remaining())
             buffer.get(bytes)
             rgbaMat.put(0, 0, bytes)
-
-            val cropped = if (rowPadding > 0) {
-                rgbaMat.submat(0, height, 0, width)
-            } else {
-                rgbaMat
-            }
-
+            val cropped = if (rowPadding > 0) rgbaMat.submat(0, height, 0, width) else rgbaMat
             val bgr = Mat()
             Imgproc.cvtColor(cropped, bgr, Imgproc.COLOR_RGBA2BGR)
             if (cropped !== rgbaMat) cropped.release()
@@ -113,6 +123,7 @@ class VirtualDisplayManager(private val context: Context) {
         }
         virtualDisplay = null
         imageReader = null
+        latestPreviewBitmap = null
         LogBus.i("虚拟屏已释放")
     }
 }
