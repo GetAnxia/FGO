@@ -58,11 +58,11 @@ class VirtualDisplayManager(private val context: Context) {
                 LogBus.i("虚拟屏幕已创建 (1280×720, ${targetDpi} DPI, ID=$id)")
             } else {
                 val err = try { shell.lastError } catch (_: Throwable) { "" }
-                LogBus.i("无头虚拟屏创建失败: $err")
+                LogBus.i("后台虚拟屏创建失败: $err")
             }
             id
         } catch (e: Throwable) {
-            LogBus.i("创建无头虚拟屏异常: ${e.message}")
+            LogBus.i("创建后台虚拟屏异常: ${e.message}")
             -1
         }
     }

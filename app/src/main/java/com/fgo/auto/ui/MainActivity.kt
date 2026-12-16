@@ -483,6 +483,21 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnSaveSettings.setOnClickListener { saveSettingsFromUi() }
 
+        binding.btnPullHotfix.setOnClickListener {
+            binding.btnPullHotfix.isEnabled = false
+            binding.btnPullHotfix.text = "正在拉取最新热更新..."
+            lifecycleScope.launch {
+                val res = com.fgo.auto.engine.HotfixManager(this@MainActivity).pullFromGithub()
+                binding.btnPullHotfix.isEnabled = true
+                binding.btnPullHotfix.text = "从仓库拉取最新图库与脚本 (热更新)"
+                if (res.isSuccess) {
+                    Toast.makeText(this@MainActivity, "热更新完成（${res.getOrNull()} 个文件）", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this@MainActivity, "热更新失败: ${res.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
         binding.btnCopyLogs.setOnClickListener {
             val allLogs = LogBus.logs.value.joinToString("\n")
             val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager

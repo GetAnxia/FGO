@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "version": "1.0.0-cn-arch",
+  "server": "cn",
+  "resolution": [1280, 720],
+  "description": "Asxian FGO 国服 OAS 风格热更新包（纯国服图库 + 页面路由配置 + Python 引擎）"
+}

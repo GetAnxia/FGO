@@ -1,0 +1,170 @@
+{
+  "base_resolution": [1280, 720],
+  "server": "cn",
+  "rois": {
+    "top_left_nav": [60, 0, 225, 95],
+    "top_right_title": [880, 0, 1260, 95],
+    "bottom_right_menu": [1040, 600, 1240, 710],
+    "menu_close": [1040, 420, 1240, 520],
+    "menu_terminal": [160, 500, 325, 695],
+    "right_banner_list": [690, 110, 1190, 695]
+  },
+  "pages": {
+    "page_main": {
+      "name": "终端主页面",
+      "check": [
+        {
+          "type": "template",
+          "template": "images/cn/main_notice.png",
+          "roi": [60, 0, 225, 95],
+          "threshold": 0.80
+        },
+        {
+          "type": "ocr",
+          "keywords": ["通知"],
+          "roi": [60, 0, 225, 95]
+        }
+      ],
+      "links": {
+        "page_chaldea_gate": {
+          "action": "scroll_find_entry",
+          "roi": [690, 110, 1190, 695],
+          "ocr_keywords": ["迦勒底之门"],
+          "fallback_template": "images/cn/chaldea_gate_text.png",
+          "max_swipes": 6
+        },
+        "page_menu": {
+          "action": "click_template",
+          "template": "images/cn/menu_btn.png",
+          "roi": [1040, 600, 1240, 710],
+          "fallback_point": [1140, 658]
+        }
+      }
+    },
+    "page_menu": {
+      "name": "底部菜单展开态",
+      "check": [
+        {
+          "type": "template",
+          "template": "images/cn/menu_close.png",
+          "roi": [1040, 420, 1240, 520],
+          "threshold": 0.78
+        }
+      ],
+      "terminal_gray": {
+        "template": "images/cn/menu_terminal_gray.png",
+        "roi": [160, 500, 325, 695],
+        "threshold": 0.78
+      },
+      "terminal_active": {
+        "template": "images/cn/menu_terminal_active.png",
+        "roi": [160, 500, 325, 695],
+        "threshold": 0.78
+      },
+      "links": {
+        "page_main": {
+          "action": "menu_to_main"
+        }
+      }
+    },
+    "page_chaldea_gate": {
+      "name": "迦勒底之门",
+      "check": [
+        {
+          "type": "ocr",
+          "keywords": ["迦勒底之门"],
+          "roi": [880, 0, 1260, 95]
+        }
+      ],
+      "links": {
+        "page_main": {
+          "action": "menu_to_main"
+        },
+        "page_interlude": {
+          "action": "scroll_find_entry",
+          "roi": [690, 110, 1190, 695],
+          "ocr_keywords": ["幕间物语"],
+          "max_swipes": 6
+        },
+        "page_strengthen": {
+          "action": "scroll_find_entry",
+          "roi": [690, 110, 1190, 695],
+          "ocr_keywords": ["强化任务"],
+          "max_swipes": 6
+        },
+        "page_advanced": {
+          "action": "scroll_find_entry",
+          "roi": [690, 110, 1190, 695],
+          "ocr_keywords": ["进阶关卡"],
+          "max_swipes": 6
+        },
+        "page_daily": {
+          "action": "scroll_find_entry",
+          "roi": [690, 110, 1190, 695],
+          "ocr_keywords": ["每日任务"],
+          "max_swipes": 6
+        }
+      }
+    },
+    "page_interlude": {
+      "name": "幕间物语列表",
+      "check": [
+        {
+          "type": "ocr",
+          "keywords": ["幕间物语"],
+          "roi": [880, 0, 1260, 95]
+        }
+      ],
+      "links": {
+        "page_main": {
+          "action": "menu_to_main"
+        }
+      }
+    },
+    "page_strengthen": {
+      "name": "强化任务列表",
+      "check": [
+        {
+          "type": "ocr",
+          "keywords": ["强化任务"],
+          "roi": [880, 0, 1260, 95]
+        }
+      ],
+      "links": {
+        "page_main": {
+          "action": "menu_to_main"
+        }
+      }
+    },
+    "page_advanced": {
+      "name": "进阶关卡列表",
+      "check": [
+        {
+          "type": "ocr",
+          "keywords": ["进阶关卡"],
+          "roi": [880, 0, 1260, 95]
+        }
+      ],
+      "links": {
+        "page_main": {
+          "action": "menu_to_main"
+        }
+      }
+    },
+    "page_daily": {
+      "name": "每日任务列表",
+      "check": [
+        {
+          "type": "ocr",
+          "keywords": ["每日任务"],
+          "roi": [880, 0, 1260, 95]
+        }
+      ],
+      "links": {
+        "page_main": {
+          "action": "menu_to_main"
+        }
+      }
+    }
+  }
+}

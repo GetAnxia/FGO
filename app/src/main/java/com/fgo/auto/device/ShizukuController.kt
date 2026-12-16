@@ -118,7 +118,7 @@ class ShizukuController(private val context: Context) {
         return try {
             val rc = svc.launchOnDisplay(pkg, did)
             if (rc == 0) {
-                LogBus.i("已在 1280×720 无头虚拟屏 (displayId=$did) 成功拉起 $pkg")
+                LogBus.i("已在 1280×720 后台虚拟屏 (displayId=$did) 成功拉起 $pkg")
                 true
             } else {
                 LogBus.i("拉起 $pkg 返回码 $rc，请检查该包名是否已安装")

@@ -702,6 +702,14 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
                             android:text="保存全部配置" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnPullHotfix"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="从仓库拉取最新图库与脚本 (热更新)" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
