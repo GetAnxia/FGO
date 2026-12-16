@@ -109,7 +109,12 @@ def close_session(session_id: str):
 
 @app.get("/tool/annotator/api/configs")
 def get_configs():
-    return {"configs": ["fgo_cn_1280x720"], "default": "fgo_cn_1280x720"}
+    p = subprocess.run(["adb", "devices"], capture_output=True, timeout=5)
+    lines = p.stdout.decode("utf-8", errors="ignore").splitlines()[1:]
+    online = [ln.split()[0] for ln in lines if ln.strip() and "\tdevice" in ln]
+    candidates = ["127.0.0.1:16416", "127.0.0.1:16384", "127.0.0.1:7555", "127.0.0.1:5555"]
+    merged = list(dict.fromkeys(online + candidates))
+    return {"code": "ok", "configs": merged, "default": merged[0] if merged else "127.0.0.1:16416"}
 
 
 @app.get("/tool/annotator/api/tasks")
@@ -359,7 +364,12 @@ def emulator_status(session_id: str = Query(...)):
 @app.post("/tool/annotator/api/emulator/start")
 def emulator_start(body: Dict[str, Any]):
     sid = str(body.get("session_id", ""))
-    serial = _detect_adb_serial(str(body.get("serial", "")).strip())
+    req_serial = str(body.get("serial") or body.get("config_name") or "").strip()
+    if req_serial and (":" in req_serial or req_serial.startswith("emulator-")):
+        subprocess.run(["adb", "connect", req_serial], capture_output=True, timeout=5)
+        serial = req_serial
+    else:
+        serial = _detect_adb_serial("")
     fps = max(1, min(10, int(body.get("frame_rate", 2))))
     s = _get_session(sid)
     if not serial:
