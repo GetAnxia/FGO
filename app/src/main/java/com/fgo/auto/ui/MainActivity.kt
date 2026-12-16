@@ -235,16 +235,24 @@ class MainActivity : AppCompatActivity() {
             val s = EngineRuntime.config.loadUserSettings()
             EngineRuntime.device.useVirtualDisplay = true
             if (!EngineRuntime.device.isConnected()) EngineRuntime.device.bind()
-            val ok = EngineRuntime.device.launchFgoInVirtualDisplay(s.gamePackage)
-            Toast.makeText(this, if (ok) "已在 1280×720 虚拟屏启动 FGO" else "请先在「设置」中授权 Shizuku", Toast.LENGTH_SHORT).show()
-            refreshStatus()
+            lifecycleScope.launch(Dispatchers.Default) {
+                val ok = EngineRuntime.device.launchFgoInVirtualDisplay(s.gamePackage)
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        if (ok) "已在 1280×720 虚拟屏启动游戏" else "虚拟屏启动失败，请查看下方实时日志",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    refreshStatus()
+                }
+            }
         }
         binding.btnPrepareVdHome.setOnClickListener(prepareVdAction)
         binding.btnPrepareVdScreen.setOnClickListener(prepareVdAction)
 
         binding.btnRefreshFrame.setOnClickListener {
             lifecycleScope.launch(Dispatchers.Default) {
-                EngineRuntime.device.virtualDisplay.captureBgr()?.release()
+                EngineRuntime.device.captureNormalized()?.release()
             }
         }
 
@@ -314,7 +322,7 @@ class MainActivity : AppCompatActivity() {
             while (isActive) {
                 if (binding.tabScreen.visibility == View.VISIBLE && EngineRuntime.device.virtualDisplay.isActive) {
                     withContext(Dispatchers.Default) {
-                        EngineRuntime.device.virtualDisplay.captureBgr()?.release()
+                        EngineRuntime.device.captureNormalized()?.release()
                     }
                     val bmp = EngineRuntime.device.virtualDisplay.latestPreviewBitmap
                     if (bmp != null && !bmp.isRecycled) {

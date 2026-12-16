@@ -4,8 +4,8 @@ import java.io.ByteArrayOutputStream
 import kotlin.system.exitProcess
 
 /**
- * Runs inside Shizuku's privileged shell process (Anxia-Android style).
- * Provides zero-root screencap and touch injection without spawning external ADB daemons.
+ * Runs inside Shizuku's privileged shell process (UID 2000).
+ * Supports main screen and virtual display screencap/input without CAPTURE_VIDEO_OUTPUT restrictions.
  */
 class ShizukuShellService : IShellService.Stub() {
 
@@ -13,8 +13,18 @@ class ShizukuShellService : IShellService.Stub() {
         exitProcess(0)
     }
 
-    override fun screencapPng(): ByteArray {
-        val proc = Runtime.getRuntime().exec(arrayOf("sh", "-c", "screencap -p"))
+    override fun screencapPng(): ByteArray = runScreencap("screencap -p")
+
+    override fun screencapDisplayPng(displayId: Int): ByteArray {
+        return if (displayId > 0) {
+            runScreencap("screencap -d $displayId -p")
+        } else {
+            runScreencap("screencap -p")
+        }
+    }
+
+    private fun runScreencap(cmd: String): ByteArray {
+        val proc = Runtime.getRuntime().exec(arrayOf("sh", "-c", cmd))
         val out = ByteArrayOutputStream(512 * 1024)
         proc.inputStream.use { input ->
             val buf = ByteArray(16384)

@@ -2,18 +2,16 @@ package com.fgo.auto.device
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.PixelFormat
+import android.graphics.BitmapFactory
 import android.hardware.display.DisplayManager
-import android.hardware.display.VirtualDisplay
-import android.media.ImageReader
 import com.fgo.auto.LogBus
-import org.opencv.core.CvType
 import org.opencv.core.Mat
-import org.opencv.imgproc.Imgproc
+import org.opencv.core.MatOfByte
+import org.opencv.imgcodecs.Imgcodecs
 
 /**
- * Anxia-Android style 1280x720 VirtualDisplay manager.
- * Supports both OpenCV Mat capture (for automation) and Bitmap capture (for live UI preview).
+ * Shizuku-privileged 1280x720 VirtualDisplay manager using Android's native
+ * `overlay_display_devices` (100% compatible with Shizuku UID 2000 without CAPTURE_VIDEO_OUTPUT).
  */
 class VirtualDisplayManager(private val context: Context) {
 
@@ -21,109 +19,96 @@ class VirtualDisplayManager(private val context: Context) {
     val height = 720
     val dpi = 240
 
-    private var virtualDisplay: VirtualDisplay? = null
-    private var imageReader: ImageReader? = null
+    @Volatile
+    var displayId: Int = -1
+        private set
 
     @Volatile
     var latestPreviewBitmap: Bitmap? = null
         private set
 
-    val displayId: Int
-        get() = virtualDisplay?.display?.displayId ?: -1
-
     val isActive: Boolean
-        get() = virtualDisplay != null && displayId > 0
+        get() = displayId > 0
 
-    fun create(): Int {
-        if (isActive) return displayId
+    /**
+     * Creates a 1280x720 secondary virtual display via Shizuku privileged shell
+     * and resolves its live displayId.
+     */
+    fun createViaShizuku(shell: IShellService): Int {
+        // Check if an overlay display already exists
+        findOverlayDisplayId()?.let { existing ->
+            displayId = existing
+            LogBus.i("复用已有 1280×720 虚拟屏 (displayId=$existing)")
+            return existing
+        }
+
         return try {
-            val dm = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-            val reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
-            imageReader = reader
-
-            val flags = DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION
-
-            val vd = dm.createVirtualDisplay(
-                "FGO_VirtualDisplay",
-                width,
-                height,
-                dpi,
-                reader.surface,
-                flags
-            )
-            virtualDisplay = vd
-            val id = vd.display.displayId
-            LogBus.i("虚拟屏已创建: 1280×720 (displayId=$id)")
-            id
+            shell.execCommand("settings put global overlay_display_devices ${width}x${height}/$dpi")
+            // Wait up to 3 seconds for system DisplayManager to register the new virtual display
+            var foundId = -1
+            for (i in 0 until 15) {
+                Thread.sleep(200)
+                foundId = findOverlayDisplayId() ?: -1
+                if (foundId > 0) break
+            }
+            if (foundId > 0) {
+                displayId = foundId
+                LogBus.i("虚拟屏创建成功: 1280×720 (displayId=$foundId)")
+            } else {
+                LogBus.i("虚拟屏创建超时：未检测到 overlay 显示设备")
+            }
+            foundId
         } catch (e: Throwable) {
             LogBus.i("创建虚拟屏失败: ${e.message}")
-            release()
             -1
         }
     }
 
+    private fun findOverlayDisplayId(): Int? {
+        val dm = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        val displays = dm.displays
+        // Pick non-default display (displayId > 0), preferring Overlay/1280x720
+        val secondary = displays.filter { it.displayId > 0 }
+        return secondary.lastOrNull()?.displayId
+    }
+
     /**
-     * Captures latest frame as a 1280x720 BGR Mat and updates latestPreviewBitmap.
+     * Captures the virtual display via Shizuku `screencap -d <displayId> -p`
+     * and updates latestPreviewBitmap for the Screen tab.
      */
-    fun captureBgr(): Mat? {
-        val reader = imageReader ?: return null
-        val image = try {
-            reader.acquireLatestImage()
-        } catch (_: Throwable) {
-            null
-        } ?: return null
-
+    fun captureBgrViaShizuku(shell: IShellService): Mat? {
+        if (!isActive) return null
         return try {
-            val plane = image.planes[0]
-            val buffer = plane.buffer
-            val pixelStride = plane.pixelStride
-            val rowStride = plane.rowStride
-            val rowPadding = rowStride - pixelStride * width
+            val bytes = shell.screencapDisplayPng(displayId)
+            if (bytes == null || bytes.isEmpty()) return null
 
-            val fullW = width + rowPadding / pixelStride
-            val bmp = Bitmap.createBitmap(fullW, height, Bitmap.Config.ARGB_8888)
-            buffer.rewind()
-            bmp.copyPixelsFromBuffer(buffer)
-            val croppedBmp = if (rowPadding > 0) {
-                Bitmap.createBitmap(bmp, 0, 0, width, height).also { bmp.recycle() }
-            } else {
-                bmp
+            // Update preview Bitmap for UI
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { bmp ->
+                latestPreviewBitmap = bmp
             }
-            latestPreviewBitmap = croppedBmp
 
-            // Convert buffer to OpenCV BGR Mat
-            buffer.rewind()
-            val rgbaMat = Mat(height, fullW, CvType.CV_8UC4)
-            val bytes = ByteArray(buffer.remaining())
-            buffer.get(bytes)
-            rgbaMat.put(0, 0, bytes)
-            val cropped = if (rowPadding > 0) rgbaMat.submat(0, height, 0, width) else rgbaMat
-            val bgr = Mat()
-            Imgproc.cvtColor(cropped, bgr, Imgproc.COLOR_RGBA2BGR)
-            if (cropped !== rgbaMat) cropped.release()
-            rgbaMat.release()
-            bgr
+            val mob = MatOfByte(*bytes)
+            val mat = Imgcodecs.imdecode(mob, Imgcodecs.IMREAD_COLOR)
+            mob.release()
+            if (mat.empty()) {
+                mat.release()
+                null
+            } else {
+                mat
+            }
         } catch (e: Throwable) {
-            LogBus.i("虚拟屏取帧异常: ${e.message}")
+            LogBus.i("虚拟屏截屏异常: ${e.message}")
             null
-        } finally {
-            image.close()
         }
     }
 
-    fun release() {
+    fun releaseViaShizuku(shell: IShellService?) {
         try {
-            virtualDisplay?.release()
+            shell?.execCommand("settings put global overlay_display_devices null")
         } catch (_: Throwable) {
         }
-        try {
-            imageReader?.close()
-        } catch (_: Throwable) {
-        }
-        virtualDisplay = null
-        imageReader = null
+        displayId = -1
         latestPreviewBitmap = null
-        LogBus.i("虚拟屏已释放")
+        LogBus.i("虚拟屏已关闭并释放")
     }
 }

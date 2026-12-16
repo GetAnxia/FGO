@@ -14,10 +14,7 @@ import rikka.shizuku.Shizuku
 import kotlin.random.Random
 
 /**
- * Device Abstraction Layer backed by Shizuku UserService + Anxia-Android style 1280x720 VirtualDisplay.
- * Supports:
- * - VirtualDisplay background mode: native 1280x720 ImageReader capture + `input -d <displayId>`
- * - Main screen foreground mode: `screencap -p` + ScreenNormalizer + `input tap/swipe`
+ * Device Abstraction Layer backed by Shizuku UserService + 1280x720 Overlay VirtualDisplay.
  */
 class ShizukuController(private val context: Context) {
 
@@ -37,7 +34,7 @@ class ShizukuController(private val context: Context) {
             .daemon(false)
             .processNameSuffix("shizuku_shell")
             .debuggable(false)
-            .version(1)
+            .version(2)
     }
 
     private val connection = object : ServiceConnection {
@@ -85,7 +82,7 @@ class ShizukuController(private val context: Context) {
     }
 
     fun unbind() {
-        virtualDisplay.release()
+        virtualDisplay.releaseViaShizuku(shellService)
         try {
             Shizuku.unbindUserService(userServiceArgs, connection, true)
         } catch (_: Throwable) {
@@ -97,44 +94,45 @@ class ShizukuController(private val context: Context) {
     fun isConnected(): Boolean = shellService != null
 
     /**
-     * Ensures 1280x720 VirtualDisplay is created and launches FGO inside it.
+     * Ensures 1280x720 VirtualDisplay is created via Shizuku and launches FGO inside it.
      */
     fun launchFgoInVirtualDisplay(pkg: String = "com.bilibili.fatego"): Boolean {
         val svc = shellService ?: run {
-            LogBus.i("Shizuku 未连接，无法在虚拟屏启动 FGO")
+            LogBus.i("Shizuku 服务尚未连接，请稍候或先授权 Shizuku")
             return false
         }
-        val did = virtualDisplay.create()
+        val did = virtualDisplay.createViaShizuku(svc)
         if (did <= 0) return false
 
         return try {
-            // Resolve launcher activity or launch directly onto virtual displayId
             val cmd = "am start --display $did -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p $pkg"
             val rc = svc.execCommand(cmd)
             if (rc != 0) {
-                // Fallback: force launch known FGO CN main activity
                 svc.execCommand("am start --display $did -n $pkg/jp.delightworks.Fgo.player.AndroidPlugin")
             }
-            LogBus.i("已在 1280×720 虚拟屏 (displayId=$did) 启动 FGO，支持后台挂机")
+            LogBus.i("已在 1280×720 虚拟屏 (displayId=$did) 启动 $pkg")
             true
         } catch (e: Throwable) {
-            LogBus.i("虚拟屏启动 FGO 失败: ${e.message}")
+            LogBus.i("虚拟屏启动游戏失败: ${e.message}")
             false
         }
     }
 
     /**
-     * Captures a 1280x720 BGR Mat.
-     * In VirtualDisplay mode: uses zero-copy ImageReader directly (native 1280x720).
-     * In main screen mode: uses Shizuku screencap + ScreenNormalizer.
+     * Captures a 1280x720 BGR Mat (from VirtualDisplay if active, otherwise main screen).
      */
     fun captureNormalized(): Mat? {
+        val svc = shellService ?: return null
         if (useVirtualDisplay && virtualDisplay.isActive) {
-            val vdFrame = virtualDisplay.captureBgr()
-            if (vdFrame != null) return vdFrame
+            val vdFrame = virtualDisplay.captureBgrViaShizuku(svc)
+            if (vdFrame != null) {
+                if (vdFrame.cols() == 1280 && vdFrame.rows() == 720) return vdFrame
+                val norm = normalizer.normalize(vdFrame)
+                vdFrame.release()
+                return norm
+            }
         }
 
-        val svc = shellService ?: return null
         return try {
             val bytes = svc.screencapPng()
             if (bytes == null || bytes.isEmpty()) return null
@@ -154,10 +152,6 @@ class ShizukuController(private val context: Context) {
         }
     }
 
-    /**
-     * Humanized tap in 1280x720 coordinates with small random jitter.
-     * Automatically targets VirtualDisplay (-d <displayId>) when active.
-     */
     suspend fun tap(x1280: Int, y720: Int, jitterPx: Int = 5) {
         val svc = shellService ?: return
         val jx = if (jitterPx > 0) Random.nextInt(-jitterPx, jitterPx + 1) else 0
@@ -180,10 +174,6 @@ class ShizukuController(private val context: Context) {
         delay(Random.nextLong(60, 120))
     }
 
-    /**
-     * Humanized swipe in 1280x720 coordinates.
-     * Automatically targets VirtualDisplay (-d <displayId>) when active.
-     */
     suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int = 320) {
         val svc = shellService ?: return
         val dur = (durationMs + Random.nextInt(-25, 35)).coerceAtLeast(80)
