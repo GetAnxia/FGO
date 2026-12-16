@@ -30,6 +30,7 @@ class StateMachine(
     private val refillHandler = RefillHandler(device, matcher, config)
     private val supportHandler = SupportHandler(device)
     private val exploreHandler = FreeQuestAndStoryHandler(device, matcher)
+    private val recoveryHandler = NavigationRecoveryHandler(device)
 
     private var loopJob: Job? = null
     @Volatile var isRunning = false
@@ -60,6 +61,7 @@ class StateMachine(
         unknownSinceMs = 0L
         battleHandler.resetBattle()
         refillHandler.reset()
+        recoveryHandler.reset()
         val mode = config.loadUserSettings().runMode
         LogBus.setStatus("运行中·${mode.label}")
         LogBus.i("自动化引擎已启动（模式: ${mode.label}）")
@@ -96,7 +98,11 @@ class StateMachine(
                         val now = System.currentTimeMillis()
                         if (unknownSinceMs == 0L) unknownSinceMs = now
                         val elapsedSec = (now - unknownSinceMs) / 1000
-                        if (elapsedSec >= settings.unknownPauseSeconds) {
+                        if (settings.autoRecoveryEnabled && elapsedSec >= 10 && elapsedSec < settings.unknownPauseSeconds) {
+                            if (recoveryHandler.tryRecover(maxAttempts = 3)) {
+                                unknownSinceMs = System.currentTimeMillis()
+                            }
+                        } else if (elapsedSec >= settings.unknownPauseSeconds) {
                             LogBus.i("连续 ${elapsedSec}s 为未知画面，触发安全暂停！")
                             LogBus.setStatus("未知画面已暂停")
                             stop()
@@ -104,6 +110,7 @@ class StateMachine(
                         }
                     } else {
                         unknownSinceMs = 0L
+                        recoveryHandler.reset()
                     }
 
                     delay(settings.pollIntervalMs)
@@ -227,6 +234,10 @@ class StateMachine(
                     return true
                 }
                 else -> {
+                    // Auto-toggle Bond Teapot (星见茶壶) before starting quest on party_start screen
+                    if (settings.useBondTeapot && rule.name == "party_start") {
+                        recoveryHandler.toggleBondTeapotBeforeStart()
+                    }
                     // Check drop-stop on loot result screen before tapping next
                     if (settings.dropStopEnabled && (rule.name == "loot_next" || rule.name == "result_next")) {
                         checkDropStop(frame, settings)

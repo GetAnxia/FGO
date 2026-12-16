@@ -625,6 +625,35 @@
                             android:checked="true"
                             android:text="主线/幕间剧情自动跳过" />
 
+                        <CheckBox
+                            android:id="@+id/cbAutoRecovery"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="启用迷路自动导航与异常弹窗自救" />
+
+                        <CheckBox
+                            android:id="@+id/cbBondTeapot"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
+                            android:text="出击前自动勾选星见茶壶（羁绊茶壶）" />
+
+                        <CheckBox
+                            android:id="@+id/cbUse3tScript"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
+                            android:text="启用 3T 固定技能轴（支持御主技能与换人服）" />
+
+                        <EditText
+                            android:id="@+id/et3tScript"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="例: 1: s1,s2,np1 | 2: s4@1,np1 | 3: m1,swap14,np1"
+                            android:singleLine="true"
+                            android:textSize="12sp" />
+
                         <Spinner
                             android:id="@+id/spDefeatAction"
                             android:layout_width="match_parent"

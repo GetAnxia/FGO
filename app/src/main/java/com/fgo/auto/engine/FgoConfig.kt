@@ -63,6 +63,10 @@ data class UserSettings(
     val useSkills: Boolean = true,
     val useReadyNp: Boolean = true,
     val preferSameColorChain: Boolean = true,
+    val use3tScript: Boolean = false,
+    val script3tExpr: String = "1: s1,s2,s3,np1 | 2: s4@1,s5,np1 | 3: m1,swap14,np1",
+    val useBondTeapot: Boolean = false,
+    val autoRecoveryEnabled: Boolean = true,
     val defeatAction: DefeatAction = DefeatAction.PAUSE,
     val storySkip: Boolean = true,
 
@@ -228,6 +232,11 @@ class FgoConfig(private val context: Context) {
             useSkills = prefs.getBoolean("use_skills", true),
             useReadyNp = prefs.getBoolean("use_ready_np", true),
             preferSameColorChain = prefs.getBoolean("prefer_same_color_chain", true),
+            use3tScript = prefs.getBoolean("use_3t_script", false),
+            script3tExpr = prefs.getString("script_3t_expr", "1: s1,s2,s3,np1 | 2: s4@1,s5,np1 | 3: m1,swap14,np1")
+                ?: "1: s1,s2,s3,np1 | 2: s4@1,s5,np1 | 3: m1,swap14,np1",
+            useBondTeapot = prefs.getBoolean("use_bond_teapot", false),
+            autoRecoveryEnabled = prefs.getBoolean("auto_recovery", true),
             defeatAction = defeat,
             storySkip = prefs.getBoolean("story_skip", true),
             dropStopEnabled = prefs.getBoolean("drop_stop_enabled", false),
@@ -268,6 +277,10 @@ class FgoConfig(private val context: Context) {
             .putBoolean("use_skills", s.useSkills)
             .putBoolean("use_ready_np", s.useReadyNp)
             .putBoolean("prefer_same_color_chain", s.preferSameColorChain)
+            .putBoolean("use_3t_script", s.use3tScript)
+            .putString("script_3t_expr", s.script3tExpr)
+            .putBoolean("use_bond_teapot", s.useBondTeapot)
+            .putBoolean("auto_recovery", s.autoRecoveryEnabled)
             .putString("defeat_action", s.defeatAction.name)
             .putBoolean("story_skip", s.storySkip)
             .putBoolean("drop_stop_enabled", s.dropStopEnabled)

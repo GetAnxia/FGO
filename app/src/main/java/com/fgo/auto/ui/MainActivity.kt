@@ -314,6 +314,10 @@ class MainActivity : AppCompatActivity() {
         binding.cbUseNp.isChecked = s.useReadyNp
         binding.cbSameColor.isChecked = s.preferSameColorChain
         binding.cbStorySkip.isChecked = s.storySkip
+        binding.cbAutoRecovery.isChecked = s.autoRecoveryEnabled
+        binding.cbBondTeapot.isChecked = s.useBondTeapot
+        binding.cbUse3tScript.isChecked = s.use3tScript
+        binding.et3tScript.setText(s.script3tExpr)
         binding.spDefeatAction.setSelection(DefeatAction.entries.indexOf(s.defeatAction).coerceAtLeast(0))
         binding.cbDropStop.isChecked = s.dropStopEnabled
         binding.etDropTargets.setText(s.dropTargetsExpr)
@@ -343,6 +347,10 @@ class MainActivity : AppCompatActivity() {
                 useReadyNp = binding.cbUseNp.isChecked,
                 preferSameColorChain = binding.cbSameColor.isChecked,
                 storySkip = binding.cbStorySkip.isChecked,
+                autoRecoveryEnabled = binding.cbAutoRecovery.isChecked,
+                useBondTeapot = binding.cbBondTeapot.isChecked,
+                use3tScript = binding.cbUse3tScript.isChecked,
+                script3tExpr = binding.et3tScript.text.toString().trim(),
                 defeatAction = DefeatAction.entries.getOrElse(binding.spDefeatAction.selectedItemPosition) { DefeatAction.PAUSE },
                 dropStopEnabled = binding.cbDropStop.isChecked,
                 dropTargetsExpr = binding.etDropTargets.text.toString().trim()

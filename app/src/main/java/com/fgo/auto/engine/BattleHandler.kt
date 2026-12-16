@@ -7,46 +7,58 @@ import kotlinx.coroutines.delay
 import org.opencv.core.Core
 import org.opencv.core.Mat
 import org.opencv.core.Rect
-import org.opencv.core.Scalar
 import org.opencv.imgproc.Imgproc
 
 /**
  * Handles FGO battle turns on 1280x720 normalized coordinates:
- * - Frontline servant skills (3 servants x 3 skills) with target selection & animation skip
- * - Attack button entry
- * - Ready Noble Phantasms (3 slots) + Command Card color classification (Buster/Arts/Quick)
- * - Same-color chain prioritization & safe 3-card execution
+ * - Supports 3T fixed skill script (e.g. "1: s1,s2,s3,np1 | 2: s4@1,s5,np1 | 3: m1,swap14,np1")
+ *   including Servant skills (s1..s9), Master skills (m1..m3), Order Change swap (swapXY), and NP order
+ * - Falls back seamlessly to smart auto-battle (available skills + ready NPs + same-color chains)
  */
 class BattleHandler(
     private val device: ShizukuController,
     private val matcher: TemplateMatcher,
     private val config: FgoConfig
 ) {
-    // 1280x720 canonical FGO battle coordinates
     private val attackPoint = 1130 to 600
 
-    // 3 frontline servants x 3 skills (9 skill buttons)
+    // 3 frontline servants x 3 skills (s1..s9)
     private val skillPoints = listOf(
-        // Servant 1
         68 to 575, 160 to 575, 252 to 575,
-        // Servant 2
         384 to 575, 476 to 575, 568 to 575,
-        // Servant 3
         702 to 575, 794 to 575, 886 to 575
     )
 
-    // Skill target selection (default to Servant 1 / main DPS)
-    private val skillTargetServant1 = 320 to 430
+    // Skill target servant positions (1..3)
+    private val skillTargetPoints = listOf(
+        320 to 430,
+        640 to 430,
+        960 to 430
+    )
+
+    // Master Mystic Code button & 3 Master skill buttons (1280x720)
+    private val masterMenuPoint = 1195 to 315
+    private val masterSkillPoints = listOf(
+        900 to 315,
+        990 to 315,
+        1080 to 315
+    )
+
+    // Order Change (换人服) 6 party slot positions + confirm button (1280x720)
+    private val swapSlotPoints = listOf(
+        140 to 350, 340 to 350, 540 to 350,
+        740 to 350, 940 to 350, 1140 to 350
+    )
+    private val swapConfirmPoint = 640 to 630
+
     private val skillConfirmYes = 840 to 440
 
-    // 3 Noble Phantasm card centers
     private val npCardPoints = listOf(
         410 to 205,
         640 to 205,
         870 to 205
     )
 
-    // 5 Command Card centers & color sample ROIs
     private val commandCardPoints = listOf(
         130 to 505,
         385 to 505,
@@ -57,67 +69,167 @@ class BattleHandler(
 
     private var turnCount = 0
     private val skillsUsedThisWave = mutableSetOf<Int>()
+    private val plannedNpsThisTurn = mutableListOf<Int>()
 
     fun resetBattle() {
         turnCount = 0
         skillsUsedThisWave.clear()
+        plannedNpsThisTurn.clear()
     }
 
     /**
-     * Called when battle_attack.png is visible (main battle idle screen).
+     * Parses "1: s1,s2,np1 | 2: s4@1,np1 | 3: m1,swap14,np1" into turn -> token list.
      */
+    private fun parse3tScript(expr: String): Map<Int, List<String>> {
+        val result = mutableMapOf<Int, List<String>>()
+        expr.split("|", ";", "\n").forEach { segment ->
+            val parts = segment.trim().split(":", "：")
+            if (parts.size == 2) {
+                val turn = parts[0].trim().toIntOrNull()
+                if (turn != null && turn > 0) {
+                    val tokens = parts[1].split(",", "，", " ")
+                        .map { it.trim().lowercase() }
+                        .filter { it.isNotEmpty() }
+                    if (tokens.isNotEmpty()) result[turn] = tokens
+                }
+            }
+        }
+        return result
+    }
+
     suspend fun handleBattleAttackPhase(frame: Mat, settings: UserSettings) {
         turnCount++
+        plannedNpsThisTurn.clear()
         LogBus.i("战斗第 $turnCount 回合：进入行动阶段")
 
-        if (settings.useSkills) {
+        val scriptMap = if (settings.use3tScript) parse3tScript(settings.script3tExpr) else emptyMap()
+        val turnTokens = scriptMap[turnCount]
+
+        if (turnTokens != null) {
+            LogBus.i("执行第 $turnCount 回合 3T 技能轴: ${turnTokens.joinToString(",")}")
+            executeTurnTokens(turnTokens)
+        } else if (settings.useSkills) {
+            // Smart auto-battle fallback
             for (idx in skillPoints.indices) {
                 if (idx in skillsUsedThisWave) continue
                 val (sx, sy) = skillPoints[idx]
-                // Quick brightness check to skip greyed-out/cooldown skills
                 if (!isSkillAvailable(frame, sx, sy)) continue
-
-                device.tap(sx, sy, jitterPx = 3)
-                delay(450)
-
-                // Check if target selection or skill confirmation popped up
-                val after = device.captureNormalized()
-                if (after != null) {
-                    val targetRule = config.getRuleByName("choose_target")
-                    if (targetRule != null && matcher.matchRule(after, targetRule).matched) {
-                        device.tap(skillTargetServant1.first, skillTargetServant1.second)
-                        delay(350)
-                    } else {
-                        // Tap center-right confirm if confirm dialog is enabled in game
-                        val detailClose = config.getRuleByName("battle_detail_close")
-                        if (detailClose != null && matcher.matchRule(after, detailClose).matched) {
-                            device.tap(skillConfirmYes.first, skillConfirmYes.second)
-                            delay(350)
-                        }
-                    }
-                    after.release()
-                }
-                // Accelerate skill animation by tapping neutral area
-                device.tap(640, 120, jitterPx = 10)
+                castServantSkill(idx, targetSlot = 1)
                 skillsUsedThisWave.add(idx)
-                delay(700)
             }
         }
 
-        // Tap Attack button to open command cards
         LogBus.i("点击 Attack 进入选卡")
         device.tap(attackPoint.first, attackPoint.second, jitterPx = 6)
         delay(1200)
     }
 
-    /**
-     * Called when command_cards.png is visible (card selection screen).
-     */
+    private suspend fun executeTurnTokens(tokens: List<String>) {
+        for (tok in tokens) {
+            when {
+                tok.startsWith("np") -> {
+                    val slot = tok.removePrefix("np").toIntOrNull()
+                    if (slot != null && slot in 1..3) plannedNpsThisTurn.add(slot)
+                }
+                tok.startsWith("swap") && tok.length >= 6 -> {
+                    val front = tok[4].digitToIntOrNull()
+                    val back = tok[5].digitToIntOrNull()
+                    if (front != null && back != null && front in 1..3 && back in 4..6) {
+                        castOrderChangeSwap(front, back)
+                    }
+                }
+                tok.startsWith("m") -> {
+                    val parts = tok.removePrefix("m").split("@")
+                    val mIdx = parts[0].toIntOrNull()
+                    val target = parts.getOrNull(1)?.toIntOrNull() ?: 1
+                    if (mIdx != null && mIdx in 1..3) {
+                        castMasterSkill(mIdx - 1, target)
+                    }
+                }
+                tok.startsWith("s") -> {
+                    val parts = tok.removePrefix("s").split("@")
+                    val sIdx = parts[0].toIntOrNull()
+                    val target = parts.getOrNull(1)?.toIntOrNull() ?: 1
+                    if (sIdx != null && sIdx in 1..9) {
+                        castServantSkill(sIdx - 1, target)
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun castServantSkill(skillIndex0: Int, targetSlot: Int) {
+        val (sx, sy) = skillPoints[skillIndex0]
+        device.tap(sx, sy, jitterPx = 3)
+        delay(450)
+        handlePostSkillTargetOrConfirm(targetSlot)
+        device.tap(640, 120, jitterPx = 10) // Accelerate skill animation
+        delay(650)
+    }
+
+    private suspend fun castMasterSkill(masterIndex0: Int, targetSlot: Int) {
+        LogBus.i("释放御主技能 ${masterIndex0 + 1}")
+        device.tap(masterMenuPoint.first, masterMenuPoint.second, jitterPx = 4)
+        delay(400)
+        val (mx, my) = masterSkillPoints[masterIndex0]
+        device.tap(mx, my, jitterPx = 4)
+        delay(450)
+        handlePostSkillTargetOrConfirm(targetSlot)
+        device.tap(640, 120, jitterPx = 10)
+        delay(700)
+    }
+
+    private suspend fun castOrderChangeSwap(front1to3: Int, back4to6: Int) {
+        LogBus.i("换人服：前排 $front1to3 <-> 后排 $back4to6")
+        device.tap(masterMenuPoint.first, masterMenuPoint.second, jitterPx = 4)
+        delay(400)
+        val (mx, my) = masterSkillPoints[2] // Order Change is always Master Skill 3
+        device.tap(mx, my, jitterPx = 4)
+        delay(500)
+        val p1 = swapSlotPoints[front1to3 - 1]
+        val p2 = swapSlotPoints[back4to6 - 1]
+        device.tap(p1.first, p1.second, jitterPx = 6)
+        delay(350)
+        device.tap(p2.first, p2.second, jitterPx = 6)
+        delay(350)
+        device.tap(swapConfirmPoint.first, swapConfirmPoint.second, jitterPx = 6)
+        delay(1800)
+    }
+
+    private suspend fun handlePostSkillTargetOrConfirm(targetSlot: Int) {
+        val after = device.captureNormalized()
+        if (after != null) {
+            val targetRule = config.getRuleByName("choose_target")
+            if (targetRule != null && matcher.matchRule(after, targetRule).matched) {
+                val tp = skillTargetPoints[(targetSlot - 1).coerceIn(0, 2)]
+                device.tap(tp.first, tp.second, jitterPx = 6)
+                delay(350)
+            } else {
+                val detailClose = config.getRuleByName("battle_detail_close")
+                if (detailClose != null && matcher.matchRule(after, detailClose).matched) {
+                    device.tap(skillConfirmYes.first, skillConfirmYes.second)
+                    delay(350)
+                }
+            }
+            after.release()
+        }
+    }
+
     suspend fun handleCommandCardPhase(frame: Mat, settings: UserSettings) {
         var selected = 0
 
-        // 1. Try ready Noble Phantasms first
-        if (settings.useReadyNp) {
+        // 1. Planned NPs from 3T script first
+        for (npSlot in plannedNpsThisTurn) {
+            if (selected >= 3) break
+            val (nx, ny) = npCardPoints[(npSlot - 1).coerceIn(0, 2)]
+            LogBus.i("按 3T 轴释放第 $npSlot 号位宝具")
+            device.tap(nx, ny, jitterPx = 6)
+            selected++
+            delay(280)
+        }
+
+        // 2. Otherwise auto-detect ready Noble Phantasms
+        if (plannedNpsThisTurn.isEmpty() && settings.useReadyNp) {
             for (i in npCardPoints.indices) {
                 if (selected >= 3) break
                 val (nx, ny) = npCardPoints[i]
@@ -130,10 +242,9 @@ class BattleHandler(
             }
         }
 
-        // 2. Classify 5 command cards by color (Buster / Arts / Quick)
+        // 3. Classify remaining 5 command cards by color
         val cards = commandCardPoints.mapIndexed { idx, pt ->
-            val color = classifyCardColor(frame, pt.first, pt.second)
-            CardInfo(idx, pt.first, pt.second, color)
+            CardInfo(idx, pt.first, pt.second, classifyCardColor(frame, pt.first, pt.second))
         }
 
         val ordered = if (settings.preferSameColorChain) {
@@ -180,7 +291,6 @@ class BattleHandler(
         val mean = Core.mean(hsv)
         sub.release()
         hsv.release()
-        // Available skills are bright & saturated; cooldown skills are dark/desaturated
         return mean.`val`[2] > 95.0 && mean.`val`[1] > 45.0
     }
 
@@ -204,7 +314,7 @@ class BattleHandler(
         val x2 = (cx + 45).coerceIn(x1 + 1, frame.cols())
         val y2 = (cy + 85).coerceIn(y1 + 1, frame.rows())
         val sub = Mat(frame, Rect(x1, y1, x2 - x1, y2 - y1))
-        val mean = Core.mean(sub) // BGR
+        val mean = Core.mean(sub)
         sub.release()
         val b = mean.`val`[0]
         val g = mean.`val`[1]
