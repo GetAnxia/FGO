@@ -64,6 +64,7 @@ data class UserSettings(
     val dropStopTargetCount: Int = 10,
 
     // 引擎与安全
+    val gamePackage: String = "com.bilibili.fatego",
     val useVirtualDisplay: Boolean = true,
     val unknownPauseSeconds: Int = 25,
     val pollIntervalMs: Long = 350L
@@ -79,6 +80,14 @@ class FgoConfig(private val context: Context) {
 
     var rules: List<TemplateRule> = emptyList()
         private set
+
+    val gamePackages = listOf(
+        "B服 (com.bilibili.fatego)" to "com.bilibili.fatego",
+        "日服 (com.aniplex.fategrandorder)" to "com.aniplex.fategrandorder",
+        "美服 (com.aniplex.fategrandorder.en)" to "com.aniplex.fategrandorder.en",
+        "繁中服 (com.xiaomeng.fategrandorder)" to "com.xiaomeng.fategrandorder",
+        "繁中MyCard (com.komoe.fgomycard)" to "com.komoe.fgomycard"
+    )
 
     val dropMaterials = listOf(
         "凶骨", "英雄之证", "虚影之尘", "龙之牙", "世界树之种",
@@ -169,6 +178,7 @@ class FgoConfig(private val context: Context) {
             dropStopEnabled = prefs.getBoolean("drop_stop_enabled", false),
             dropStopMaterial = prefs.getString("drop_stop_material", "凶骨") ?: "凶骨",
             dropStopTargetCount = prefs.getInt("drop_stop_count", 10),
+            gamePackage = prefs.getString("game_package", "com.bilibili.fatego") ?: "com.bilibili.fatego",
             useVirtualDisplay = prefs.getBoolean("use_virtual_display", true),
             unknownPauseSeconds = prefs.getInt("unknown_pause_seconds", 25),
             pollIntervalMs = prefs.getLong("poll_interval_ms", 350L)
@@ -204,6 +214,7 @@ class FgoConfig(private val context: Context) {
             .putBoolean("drop_stop_enabled", s.dropStopEnabled)
             .putString("drop_stop_material", s.dropStopMaterial)
             .putInt("drop_stop_count", s.dropStopTargetCount)
+            .putString("game_package", s.gamePackage)
             .putBoolean("use_virtual_display", s.useVirtualDisplay)
             .putInt("unknown_pause_seconds", s.unknownPauseSeconds)
             .putLong("poll_interval_ms", s.pollIntervalMs)

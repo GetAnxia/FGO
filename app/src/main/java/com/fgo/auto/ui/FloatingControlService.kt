@@ -119,7 +119,7 @@ class FloatingControlService : Service() {
                     val s = config.loadUserSettings()
                     device.useVirtualDisplay = s.useVirtualDisplay
                     if (s.useVirtualDisplay && !device.virtualDisplay.isActive) {
-                        device.launchFgoInVirtualDisplay()
+                        device.launchFgoInVirtualDisplay(s.gamePackage)
                     }
                     stateMachine.start(scope)
                     if (stateMachine.isRunning) text = "停止"

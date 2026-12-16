@@ -54,6 +54,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupSpinners() {
+        binding.spGamePackage.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            config.gamePackages.map { it.first }
+        )
         binding.spRunMode.adapter = ArrayAdapter(
             this,
             android.R.layout.simple_spinner_dropdown_item,
@@ -103,6 +108,14 @@ class MainActivity : AppCompatActivity() {
         binding.spDropMaterial.setSelection(config.dropMaterials.indexOf(s.dropStopMaterial).coerceAtLeast(0))
         binding.etDropCount.setText(s.dropStopTargetCount.toString())
 
+        val pkgIdx = config.gamePackages.indexOfFirst { it.second == s.gamePackage }
+        if (pkgIdx >= 0) {
+            binding.spGamePackage.setSelection(pkgIdx)
+            binding.etCustomPackage.setText("")
+        } else {
+            binding.spGamePackage.setSelection(0)
+            binding.etCustomPackage.setText(s.gamePackage)
+        }
         binding.cbUseVirtualDisplay.isChecked = s.useVirtualDisplay
         binding.etUnknownPause.setText(s.unknownPauseSeconds.toString())
         binding.etPollMs.setText(s.pollIntervalMs.toString())
@@ -114,8 +127,18 @@ class MainActivity : AppCompatActivity() {
         val supportClass = config.supportClasses.getOrElse(binding.spSupportClass.selectedItemPosition) { "任意" }
         val dropMat = config.dropMaterials.getOrElse(binding.spDropMaterial.selectedItemPosition) { "凶骨" }
 
+        val customPkg = binding.etCustomPackage.text.toString().trim()
+        val selectedPkg = if (customPkg.isNotEmpty()) {
+            customPkg
+        } else {
+            config.gamePackages.getOrElse(binding.spGamePackage.selectedItemPosition) {
+                "" to "com.bilibili.fatego"
+            }.second
+        }
+
         config.saveUserSettings(
             UserSettings(
+                gamePackage = selectedPkg,
                 runMode = mode,
                 maxRuns = binding.etMaxRuns.text.toString().toIntOrNull() ?: 0,
                 storySkip = binding.cbStorySkip.isChecked,
