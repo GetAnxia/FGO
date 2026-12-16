@@ -96,6 +96,12 @@ object ShellVdMain {
                             if (bytes.isNotEmpty()) dos.write(bytes)
                             dos.flush()
                         }
+                        "LAUNCH" -> {
+                            val pkg = dis.readUTF()
+                            val rc = launchAndMoveToVirtualDisplay(pkg)
+                            dos.writeInt(rc)
+                            dos.flush()
+                        }
                         "QUIT" -> {
                             dos.writeUTF("OK")
                             dos.flush()
@@ -232,6 +238,74 @@ object ShellVdMain {
             null
         } finally {
             image.close()
+        }
+    }
+
+    @SuppressLint("PrivateApi")
+    private fun launchAndMoveToVirtualDisplay(packageName: String): Int {
+        if (vdDisplayId <= 0) return -1
+        return try {
+            // 1. Resolve real launcher component
+            val p = Runtime.getRuntime().exec(arrayOf("sh", "-c", "cmd package resolve-activity --brief $packageName"))
+            val out = p.inputStream.bufferedReader().use { it.readText() }
+            p.waitFor()
+            val target = out.lines().map { it.trim() }.lastOrNull { it.contains("/") }
+                ?: "$packageName/jp.delightworks.Fgo.player.AndroidPlugin"
+
+            // 2. Launch onto virtual display (and allow fallback to primary then move)
+            Runtime.getRuntime().exec(arrayOf("sh", "-c", "am start --display $vdDisplayId -n $target")).waitFor()
+            SystemClock.sleep(500)
+
+            // 3. Find task id via IActivityTaskManager and force moveRootTaskToDisplay (OAS-Android TaskController)
+            val smClass = Class.forName("android.os.ServiceManager")
+            val binder = smClass.getMethod("getService", String::class.java).invoke(null, "activity_task") as IBinder
+            val atm = Class.forName("android.app.IActivityTaskManager\$Stub")
+                .getMethod("asInterface", IBinder::class.java).invoke(null, binder)
+
+            val taskId = findTaskId(atm, packageName)
+            if (taskId > 0) {
+                try {
+                    atm.javaClass.getMethod("moveRootTaskToDisplay", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(atm, taskId, vdDisplayId)
+                } catch (_: NoSuchMethodException) {
+                    atm.javaClass.getMethod("moveStackToDisplay", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(atm, taskId, vdDisplayId)
+                }
+                try {
+                    atm.javaClass.getMethod("setFocusedTask", Int::class.javaPrimitiveType).invoke(atm, taskId)
+                } catch (_: Throwable) {
+                }
+            }
+            0
+        } catch (_: Throwable) {
+            -1
+        }
+    }
+
+    private fun findTaskId(atm: Any, packageName: String): Int {
+        return try {
+            val tasks = try {
+                atm.javaClass.getMethod("getTasks", Int::class.javaPrimitiveType).invoke(atm, 50) as? List<*>
+            } catch (_: Throwable) {
+                atm.javaClass.getMethod(
+                    "getTasks",
+                    Int::class.javaPrimitiveType,
+                    Boolean::class.javaPrimitiveType,
+                    Boolean::class.javaPrimitiveType
+                ).invoke(atm, 50, false, false) as? List<*>
+            } ?: return -1
+
+            for (t in tasks) {
+                if (t == null) continue
+                val top = t.javaClass.getField("topActivity").get(t) as? android.content.ComponentName
+                val base = t.javaClass.getField("baseActivity").get(t) as? android.content.ComponentName
+                if (top?.packageName == packageName || base?.packageName == packageName) {
+                    return t.javaClass.getField("taskId").getInt(t)
+                }
+            }
+            -1
+        } catch (_: Throwable) {
+            -1
         }
     }
 

@@ -105,6 +105,21 @@ class ShizukuShellService : IShellService.Stub() {
     }
 
     override fun launchOnDisplay(packageName: String, displayId: Int): Int {
+        if (displayId > 0 && displayId == vdDisplayId) {
+            try {
+                Socket("127.0.0.1", ShellVdMain.PORT).use { sock ->
+                    sock.soTimeout = 5000
+                    val dos = DataOutputStream(sock.getOutputStream())
+                    val dis = DataInputStream(sock.getInputStream())
+                    dos.writeUTF("LAUNCH")
+                    dos.writeUTF(packageName)
+                    dos.flush()
+                    val rc = dis.readInt()
+                    if (rc == 0) return 0
+                }
+            } catch (_: Throwable) {
+            }
+        }
         val resolved = execCommandOutput("cmd package resolve-activity --brief $packageName")
             .lines()
             .map { it.trim() }
@@ -112,9 +127,6 @@ class ShizukuShellService : IShellService.Stub() {
 
         val target = resolved ?: "$packageName/jp.delightworks.Fgo.player.AndroidPlugin"
         return if (displayId > 0) {
-            // Stop existing primary-display task so Android launches a fresh instance strictly on the virtual display
-            execCommand("am force-stop $packageName")
-            Thread.sleep(250)
             execCommand("am start --display $displayId -n $target")
         } else {
             execCommand("am start -n $target")
