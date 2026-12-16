@@ -346,7 +346,14 @@ def _capture_jpeg_1280x720(serial: str) -> Optional[bytes]:
 @app.get("/tool/annotator/api/emulator/status")
 def emulator_status(session_id: str = Query(...)):
     s = _get_session(session_id)
-    return {"code": "ok", "session_id": session_id, "running": s["emulator"]["running"], "serial": s["emulator"]["serial"]}
+    em = s["emulator"]
+    payload = {
+        "state": "running" if em.get("running") else "stopped",
+        "running": bool(em.get("running")),
+        "serial": em.get("serial", ""),
+        "frame_rate": em.get("frame_rate", 2),
+    }
+    return {"code": "ok", "session_id": session_id, "emulator": payload, **payload}
 
 
 @app.post("/tool/annotator/api/emulator/start")
@@ -358,7 +365,8 @@ def emulator_start(body: Dict[str, Any]):
     if not serial:
         raise HTTPException(status_code=400, detail="未检测到在线模拟器，请确认模拟器已启动并开启 ADB 调试")
     s["emulator"] = {"running": True, "serial": serial, "frame_rate": fps}
-    return {"code": "ok", "running": True, "serial": serial, "frame_rate": fps}
+    payload = {"state": "running", "running": True, "serial": serial, "frame_rate": fps}
+    return {"code": "ok", "emulator": payload, **payload}
 
 
 @app.post("/tool/annotator/api/emulator/stop")
@@ -366,7 +374,8 @@ def emulator_stop(body: Dict[str, Any]):
     sid = str(body.get("session_id", ""))
     s = _get_session(sid)
     s["emulator"]["running"] = False
-    return {"code": "ok", "running": False}
+    payload = {"state": "stopped", "running": False, "serial": s["emulator"].get("serial", "")}
+    return {"code": "ok", "emulator": payload, **payload}
 
 
 @app.post("/tool/annotator/api/emulator/capture")
