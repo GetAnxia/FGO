@@ -497,6 +497,29 @@ class MainActivity : AppCompatActivity() {
                 if (binding.tabScreen.visibility == View.VISIBLE && EngineRuntime.device.virtualDisplay.isActive) {
                     if (BridgeAttachProvider.vdBridge != null) {
                         attachGpuSurfaceIfReady()
+                        // Feed a zero-flicker PixelCopy frame to OpenCV while 60 FPS SurfaceView is active
+                        val sv = binding.svVirtualPreview
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                            sv.visibility == View.VISIBLE && sv.holder.surface?.isValid == true &&
+                            sv.width > 0 && sv.height > 0
+                        ) {
+                            try {
+                                val bmp = android.graphics.Bitmap.createBitmap(1280, 720, android.graphics.Bitmap.Config.ARGB_8888)
+                                android.view.PixelCopy.request(
+                                    sv,
+                                    bmp,
+                                    { result ->
+                                        if (result == android.view.PixelCopy.SUCCESS) {
+                                            EngineRuntime.device.virtualDisplay.updateFromSurfaceCopy(bmp)
+                                        } else {
+                                            bmp.recycle()
+                                        }
+                                    },
+                                    android.os.Handler(android.os.Looper.getMainLooper())
+                                )
+                            } catch (_: Throwable) {
+                            }
+                        }
                     } else {
                         withContext(Dispatchers.Default) {
                             EngineRuntime.device.captureNormalized()?.release()
@@ -508,7 +531,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
-                delay(900)
+                delay(450)
             }
         }
     }

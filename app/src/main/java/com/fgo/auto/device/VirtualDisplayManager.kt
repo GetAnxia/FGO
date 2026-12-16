@@ -26,6 +26,25 @@ class VirtualDisplayManager(private val context: Context) {
     var latestPreviewBitmap: Bitmap? = null
         private set
 
+    fun updateFromSurfaceCopy(bmp: Bitmap) {
+        latestPreviewBitmap = bmp
+    }
+
+    fun captureBgrFromPreviewBitmap(): Mat? {
+        val bmp = latestPreviewBitmap ?: return null
+        if (bmp.isRecycled) return null
+        return try {
+            val rgba = Mat()
+            org.opencv.android.Utils.bitmapToMat(bmp, rgba)
+            val bgr = Mat()
+            org.opencv.imgproc.Imgproc.cvtColor(rgba, bgr, org.opencv.imgproc.Imgproc.COLOR_RGBA2BGR)
+            rgba.release()
+            bgr
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     val isActive: Boolean
         get() = displayId > 0
 
@@ -52,8 +71,12 @@ class VirtualDisplayManager(private val context: Context) {
         if (!isActive) return null
         return try {
             // Read JPEG directly from localhost ShellVdMain socket (bypasses 1MB Binder buffer limit!)
-            val bytes = fetchDirectFromDaemon() ?: shell.screencapDisplayPng(displayId)
-            if (bytes == null || bytes.isEmpty()) return null
+            val bytes = fetchDirectFromDaemon()
+            if (bytes == null || bytes.isEmpty()) {
+                // When 60 FPS SurfaceView GPU preview is attached, ImageReader is paused;
+                // seamlessly use the zero-flicker PixelCopy frame from SurfaceView!
+                return captureBgrFromPreviewBitmap()
+            }
 
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { bmp ->
                 latestPreviewBitmap = bmp
