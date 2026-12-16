@@ -85,9 +85,9 @@ class MainActivity : AppCompatActivity() {
             binding.tabScreen.visibility = if (onScreen) View.VISIBLE else View.GONE
             binding.tabSettings.visibility = if (item.itemId == R.id.nav_settings) View.VISIBLE else View.GONE
             binding.tvTopTitle.text = when (item.itemId) {
-                R.id.nav_screen -> "FGO / 画面"
-                R.id.nav_settings -> "FGO / 设置"
-                else -> "FGO / 主页"
+                R.id.nav_screen -> "Asxian / 画面"
+                R.id.nav_settings -> "Asxian / 设置"
+                else -> "Asxian / 主页"
             }
             if (onScreen) {
                 attachGpuSurfaceIfReady()

@@ -21,6 +21,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import com.fgo.auto.LogBus
+import com.fgo.auto.R
 import com.fgo.auto.engine.EngineRuntime
 import com.fgo.auto.engine.RunMode
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +43,7 @@ class FloatingControlService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var windowManager: WindowManager
-    private lateinit var ballView: TextView
+    private lateinit var ballView: ImageView
     private lateinit var ballParams: WindowManager.LayoutParams
 
     private var panelView: LinearLayout? = null
@@ -109,24 +110,17 @@ class FloatingControlService : Service() {
             getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
         }
         return NotificationCompat.Builder(this, channelId)
-            .setContentTitle("FGO Auto 悬浮球运行中")
+            .setContentTitle("Asxian 悬浮球运行中")
             .setContentText("点击悬浮球可切换任务、查看画面与日志")
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(R.mipmap.ic_launcher)
             .build()
     }
 
     private fun createFloatingBall() {
-        val size = dp(52)
-        ballView = TextView(this).apply {
-            text = "FGO"
-            setTextColor(Color.WHITE)
-            textSize = 12f
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#E66750A4"))
-                setStroke(dp(2), Color.parseColor("#D0BCFF"))
-            }
+        val size = dp(54)
+        ballView = ImageView(this).apply {
+            setImageResource(R.drawable.ic_floating_ball)
+            scaleType = ImageView.ScaleType.FIT_CENTER
         }
 
         ballParams = WindowManager.LayoutParams(
