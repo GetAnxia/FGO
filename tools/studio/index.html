@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Asxian FGO 标注器 · 1280×720 国服图库工作台</title>
+<style>
+  :root { --bg:#121118; --card:#1c1a26; --border:#2f2b42; --accent:#c8b6ff; --text:#ece9f8; --muted:#9a94b8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); display:flex; height:100vh; overflow:hidden; }
+  .left { flex:1; display:flex; flex-direction:column; padding:14px; gap:10px; min-width:0; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--card); border:1px solid var(--border); padding:10px 12px; border-radius:12px; }
+  .canvas-wrap { flex:1; display:flex; align-items:center; justify-content:center; background:#09080d; border:1px solid var(--border); border-radius:12px; overflow:hidden; position:relative; }
+  canvas { max-width:100%; max-height:100%; cursor:crosshair; background:#000; }
+  .right { width:360px; background:var(--card); border-left:1px solid var(--border); padding:14px; display:flex; flex-direction:column; gap:12px; overflow-y:auto; }
+  h2 { margin:0; font-size:15px; color:var(--accent); }
+  .box { background:#15131f; border:1px solid var(--border); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  input, select, textarea, button { font-family:inherit; font-size:13px; border-radius:8px; border:1px solid var(--border); background:#221f30; color:var(--text); padding:7px 10px; }
+  button { cursor:pointer; background:#352e52; border-color:#4b4175; font-weight:600; }
+  button:hover { background:#453c6b; }
+  button.primary { background:var(--accent); color:#1a1529; border-color:var(--accent); }
+  .row { display:flex; gap:6px; align-items:center; }
+  .row > * { flex:1; }
+  .mono { font-family:Consolas,monospace; font-size:12px; color:#d8d0ff; }
+  pre { margin:0; background:#0d0c14; border:1px solid var(--border); border-radius:8px; padding:8px; font-size:12px; max-height:160px; overflow:auto; white-space:pre-wrap; }
+  .status { font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+  <div class="left">
+    <div class="toolbar">
+      <input id="adbAddr" placeholder="模拟器地址 如 127.0.0.1:16384" style="width:200px" />
+      <button onclick="connectAdb()">连接 ADB</button>
+      <select id="devSelect" style="width:160px"><option value="">自动检测设备</option></select>
+      <button class="primary" onclick="takeShot()">ADB 截屏</button>
+      <label style="cursor:pointer;padding:7px 10px;border-radius:8px;background:#2a2640;border:1px solid var(--border);font-size:13px;">
+        上传本地截图 <input type="file" accept="image/*" style="display:none" onchange="uploadLocal(event)" />
+      </label>
+      <span id="statusText" class="status">就绪 · 鼠标在画布拖拽框选 1280×720 ROI</span>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="cv" width="1280" height="720"></canvas>
+    </div>
+  </div>
+
+  <div class="right">
+    <h2>Asxian FGO 标注器</h2>
+
+    <div class="box">
+      <div class="mono">当前框选 ROI: <span id="roiLabel">未框选</span></div>
+      <div class="mono">中心点: <span id="centerLabel">-</span></div>
+      <input id="tplName" placeholder="模板文件名，如 support_title.png" />
+      <button class="primary" onclick="saveCrop()">一键裁图保存到 hotfix/images/cn/</button>
+    </div>
+
+    <div class="box">
+      <div class="row">
+        <select id="tplSelect"></select>
+        <button style="flex:0 0 auto" onclick="refreshTemplates()">刷新</button>
+      </div>
+      <div class="row">
+        <button onclick="testMatch(false)">全屏测匹配</button>
+        <button onclick="testMatch(true)">框内测匹配</button>
+      </div>
+      <button onclick="testOcr()">识别框内 OCR 文字</button>
+      <pre id="testOut">等待测试...</pre>
+    </div>
+
+    <div class="box">
+      <div class="row">
+        <span class="mono">pages.json 片段</span>
+        <button style="flex:0 0 auto" onclick="copySnippet()">复制</button>
+      </div>
+      <pre id="jsonOut">{}</pre>
+    </div>
+  </div>
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let bgImg = null;
+let roi = null; // [x1, y1, x2, y2]
+let matchBox = null;
+let dragging = false, sx = 0, sy = 0;
+
+function setStatus(msg) { document.getElementById('statusText').textContent = msg; }
+
+function redraw() {
+  ctx.clearRect(0, 0, 1280, 720);
+  if (bgImg) ctx.drawImage(bgImg, 0, 0, 1280, 720);
+  if (roi) {
+    const [x1, y1, x2, y2] = roi;
+    ctx.strokeStyle = '#c8b6ff'; ctx.lineWidth = 3;
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    ctx.fillStyle = 'rgba(200,182,255,0.16)';
+    ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+  }
+  if (matchBox) {
+    const [x1, y1, x2, y2] = matchBox;
+    ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 3;
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+  }
+}
+
+function getPos(e) {
+  const r = cv.getBoundingClientRect();
+  return [
+    Math.max(0, Math.min(1280, Math.round((e.clientX - r.left) * 1280 / r.width))),
+    Math.max(0, Math.min(720, Math.round((e.clientY - r.top) * 720 / r.height)))
+  ];
+}
+
+cv.addEventListener('mousedown', e => { dragging = true; [sx, sy] = getPos(e); matchBox = null; });
+cv.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  const [ex, ey] = getPos(e);
+  roi = [Math.min(sx, ex), Math.min(sy, ey), Math.max(sx, ex), Math.max(sy, ey)];
+  updateRoiLabels(); redraw();
+});
+window.addEventListener('mouseup', () => { dragging = false; });
+
+function updateRoiLabels() {
+  if (!roi) return;
+  const [x1, y1, x2, y2] = roi;
+  document.getElementById('roiLabel').textContent = `[${x1}, ${y1}, ${x2}, ${y2}] (${x2-x1}×${y2-y1})`;
+  document.getElementById('centerLabel').textContent = `(${Math.round((x1+x2)/2)}, ${Math.round((y1+y2)/2)})`;
+}
+
+function loadImageDataUrl(url) {
+  const img = new Image();
+  img.onload = () => { bgImg = img; matchBox = null; redraw(); };
+  img.src = url;
+}
+
+async function api(path, body) {
+  const res = await fetch(path, body ? {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+  } : {});
+  return res.json();
+}
+
+async function refreshDevices() {
+  const d = await api('/api/devices');
+  const sel = document.getElementById('devSelect');
+  sel.innerHTML = '<option value="">自动检测设备</option>' + (d.devices||[]).map(x => `<option value="${x}">${x}</option>`).join('');
+}
+
+async function refreshTemplates() {
+  const d = await api('/api/templates');
+  const sel = document.getElementById('tplSelect');
+  sel.innerHTML = (d.templates||[]).map(x => `<option value="${x}">${x}</option>`).join('');
+}
+
+async function connectAdb() {
+  const addr = document.getElementById('adbAddr').value.trim();
+  const d = await api('/api/connect', { address: addr });
+  setStatus(d.ok ? `已连接: ${d.message}` : `连接失败: ${d.error}`);
+  refreshDevices();
+}
+
+async function takeShot() {
+  setStatus('正在通过 ADB 截屏...');
+  const d = await api('/api/screenshot', { device: document.getElementById('devSelect').value });
+  if (d.ok) { loadImageDataUrl(d.image); setStatus('ADB 截屏成功 (1280×720)'); }
+  else setStatus(`截屏失败: ${d.error}`);
+}
+
+function uploadLocal(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const d = await api('/api/upload', { image: reader.result });
+    if (d.ok) { loadImageDataUrl(d.image); setStatus(`已加载本地截图: ${file.name}`); }
+    else setStatus(`上传失败: ${d.error}`);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveCrop() {
+  const name = document.getElementById('tplName').value.trim();
+  const d = await api('/api/crop', { name, roi });
+  if (d.ok) {
+    setStatus(`已保存模板: ${d.saved}`);
+    document.getElementById('jsonOut').textContent = JSON.stringify(d.snippet, null, 2);
+    refreshTemplates();
+  } else setStatus(`保存失败: ${d.error}`);
+}
+
+async function testMatch(useRoi) {
+  const tpl = document.getElementById('tplSelect').value;
+  const d = await api('/api/test_match', { template: tpl, roi: useRoi ? roi : null });
+  if (d.ok) {
+    matchBox = d.box; redraw();
+    document.getElementById('testOut').textContent = `模板: ${tpl}\n命中: ${d.found}\n置信度: ${d.score}\n区域: ${JSON.stringify(d.box)}`;
+  } else document.getElementById('testOut').textContent = `错误: ${d.error}`;
+}
+
+async function testOcr() {
+  const d = await api('/api/test_ocr', { roi });
+  if (d.ok) document.getElementById('testOut').textContent = JSON.stringify(d.results, null, 2);
+  else document.getElementById('testOut').textContent = `错误: ${d.error}`;
+}
+
+function copySnippet() {
+  navigator.clipboard.writeText(document.getElementById('jsonOut').textContent);
+  setStatus('已复制 pages.json 片段到剪贴板');
+}
+
+refreshDevices();
+refreshTemplates();
+</script>
+</body>
+</html>
