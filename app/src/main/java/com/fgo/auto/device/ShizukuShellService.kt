@@ -34,31 +34,41 @@ class ShizukuShellService : IShellService.Stub() {
             }
         }
 
-        // Spawn standalone UID 2000 app_process daemon
-        val innerCmd = "CLASSPATH=$apkPath app_process / com.fgo.auto.device.ShellVdMain $width $height $dpi >/dev/null 2>&1 &"
-        val spawnCmd = if (Process.myUid() == 0) {
-            "su 2000 -c \"$innerCmd\""
+        // Spawn standalone UID 2000 app_process daemon with multi-root fallback (su 2000 / su shell / direct)
+        val logFile = "/data/local/tmp/fgo_vd.log"
+        val appProc = "CLASSPATH=$apkPath app_process / com.fgo.auto.device.ShellVdMain $width $height $dpi >$logFile 2>&1 &"
+        val candidates = if (Process.myUid() == 0) {
+            listOf(
+                "su 2000 -c \"$appProc\"",
+                "su shell -c \"$appProc\"",
+                "setsid $appProc"
+            )
         } else {
-            innerCmd
+            listOf(appProc)
         }
-        execCommand(spawnCmd)
 
-        // Wait up to 6 seconds for daemon to open socket and create virtual display
-        for (i in 0 until 30) {
-            Thread.sleep(200)
-            val res = queryDaemonId()
-            if (res != null) {
-                val (id, err) = res
-                if (id > 0) {
-                    vdDisplayId = id
-                    return id
-                } else if (err.isNotEmpty()) {
-                    lastErrorMsg = "ShellVdMain(UID=2000): $err"
-                    return -1
+        for (spawnCmd in candidates) {
+            try {
+                Runtime.getRuntime().exec(arrayOf("sh", "-c", spawnCmd))
+            } catch (_: Throwable) {
+            }
+            for (i in 0 until 15) {
+                Thread.sleep(200)
+                val res = queryDaemonId()
+                if (res != null) {
+                    val (id, err) = res
+                    if (id > 0) {
+                        vdDisplayId = id
+                        return id
+                    } else if (err.isNotEmpty()) {
+                        lastErrorMsg = "ShellVdMain(UID=2000): $err"
+                        return -1
+                    }
                 }
             }
         }
-        lastErrorMsg = "等待 UID 2000 虚拟屏守护进程超时"
+        val dump = execCommandOutput("cat $logFile 2>/dev/null | tail -n 5").trim()
+        lastErrorMsg = "等待 UID 2000 虚拟屏守护进程超时${if (dump.isNotEmpty()) ": $dump" else ""}"
         return -1
     }
 

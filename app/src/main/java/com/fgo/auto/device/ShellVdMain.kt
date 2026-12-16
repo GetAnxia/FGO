@@ -75,7 +75,10 @@ object ShellVdMain {
 
         // Start localhost IPC server for ShizukuShellService
         try {
-            val server = ServerSocket(PORT, 4, InetAddress.getByName("127.0.0.1"))
+            val server = ServerSocket().apply {
+                reuseAddress = true
+                bind(java.net.InetSocketAddress(InetAddress.getByName("127.0.0.1"), PORT), 4)
+            }
             while (true) {
                 val sock = server.accept()
                 try {
