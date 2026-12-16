@@ -162,7 +162,7 @@ class ShizukuController(private val context: Context) {
         }
     }
 
-    suspend fun tap(x1280: Int, y720: Int, jitterPx: Int = 5) {
+    suspend fun tap(x1280: Int, y720: Int, jitterPx: Int = 2) {
         val jx = if (jitterPx > 0) Random.nextInt(-jitterPx, jitterPx + 1) else 0
         val jy = if (jitterPx > 0) Random.nextInt(-jitterPx, jitterPx + 1) else 0
         val tx = (x1280 + jx).coerceIn(0, 1279)

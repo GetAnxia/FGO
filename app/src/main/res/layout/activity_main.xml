@@ -147,6 +147,7 @@
 
                 <!-- 16:9 虚拟屏实时预览容器 -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardPreviewContainer"
                     android:layout_width="match_parent"
                     android:layout_height="205dp"
                     app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"

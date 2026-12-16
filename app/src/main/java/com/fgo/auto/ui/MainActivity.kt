@@ -394,6 +394,18 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Lock preview card strictly to exact 16:9 aspect ratio so SurfaceView touch coordinates have 0px drift
+        binding.cardPreviewContainer.post {
+            val w = binding.cardPreviewContainer.width
+            if (w > 0) {
+                val exactH = (w * 9f / 16f).toInt()
+                if (binding.cardPreviewContainer.layoutParams.height != exactH) {
+                    binding.cardPreviewContainer.layoutParams.height = exactH
+                    binding.cardPreviewContainer.requestLayout()
+                }
+            }
+        }
+
         binding.svVirtualPreview.holder.addCallback(object : SurfaceHolder.Callback {
             override fun surfaceCreated(holder: SurfaceHolder) {
                 if (binding.tabScreen.visibility == View.VISIBLE) {
