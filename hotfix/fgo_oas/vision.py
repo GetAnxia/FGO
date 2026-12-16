@@ -44,7 +44,34 @@ class VisionEngine:
     ):
         self.hotfix_dir = hotfix_dir
         self._template_cache = {}
-        self._ocr_provider = ocr_provider
+        self._ocr_provider = ocr_provider or self._build_default_ocr_provider()
+
+    @staticmethod
+    def _build_default_ocr_provider():
+        try:
+            from rapidocr_onnxruntime import RapidOCR
+
+            engine = RapidOCR()
+
+            def _run(screen: np.ndarray, roi: Optional[Tuple[int, int, int, int]]) -> List[OcrBox]:
+                ox, oy = 0, 0
+                crop = screen
+                if roi:
+                    x1, y1, x2, y2 = roi
+                    ox, oy = max(0, x1), max(0, y1)
+                    crop = screen[oy:min(screen.shape[0], y2), ox:min(screen.shape[1], x2)]
+                result, _ = engine(crop)
+                boxes: List[OcrBox] = []
+                if result:
+                    for poly, text, score in result:
+                        xs = [int(p[0]) + ox for p in poly]
+                        ys = [int(p[1]) + oy for p in poly]
+                        boxes.append(OcrBox(str(text), float(score), (min(xs), min(ys), max(xs), max(ys))))
+                return boxes
+
+            return _run
+        except Exception:
+            return None
 
     def _load_template(self, rel_path: str) -> Optional[np.ndarray]:
         if rel_path in self._template_cache:
