@@ -256,13 +256,17 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnRelease.setOnClickListener {
+            val pkg = EngineRuntime.config.loadUserSettings().gamePackage
             lifecycleScope.launch(Dispatchers.Default) {
-                EngineRuntime.device.releaseVirtualDisplay()
+                EngineRuntime.stateMachine.stop()
+                EngineRuntime.device.releaseVirtualDisplay(pkg)
                 withContext(Dispatchers.Main) {
+                    binding.svVirtualPreview.visibility = View.GONE
+                    binding.ivVirtualPreview.visibility = View.VISIBLE
                     binding.ivVirtualPreview.setImageDrawable(null)
                     binding.tvPreviewHint.visibility = View.VISIBLE
                     binding.tvPreviewHint.text = "请先在设备与游戏中准备后台虚拟屏"
-                    Toast.makeText(this@MainActivity, "运行屏幕已释放", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "已关闭游戏并释放运行屏幕", Toast.LENGTH_SHORT).show()
                     refreshStatus()
                 }
             }
@@ -366,9 +370,13 @@ class MainActivity : AppCompatActivity() {
         // Screen tab left button: "设备与游戏" when idle, "释放虚拟屏" when active (Anxia-Android parity)
         binding.btnDeviceOrRelease.setOnClickListener {
             if (EngineRuntime.device.virtualDisplay.isActive) {
+                val pkg = EngineRuntime.config.loadUserSettings().gamePackage
                 lifecycleScope.launch(Dispatchers.Default) {
-                    EngineRuntime.device.releaseVirtualDisplay()
+                    EngineRuntime.stateMachine.stop()
+                    EngineRuntime.device.releaseVirtualDisplay(pkg)
                     withContext(Dispatchers.Main) {
+                        binding.svVirtualPreview.visibility = View.GONE
+                        binding.ivVirtualPreview.visibility = View.VISIBLE
                         binding.ivVirtualPreview.setImageDrawable(null)
                         binding.tvPreviewHint.visibility = View.VISIBLE
                         binding.tvPreviewHint.text = "请先在设备与游戏中准备后台虚拟屏"

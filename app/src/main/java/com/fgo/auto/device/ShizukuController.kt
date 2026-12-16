@@ -91,7 +91,14 @@ class ShizukuController(private val context: Context) {
         }
     }
 
-    fun releaseVirtualDisplay() {
+    fun releaseVirtualDisplay(gamePackage: String? = null) {
+        if (!gamePackage.isNullOrBlank()) {
+            try {
+                shellService?.execCommand("am force-stop $gamePackage")
+                LogBus.i("已关闭后台游戏进程: $gamePackage")
+            } catch (_: Throwable) {
+            }
+        }
         virtualDisplay.releaseViaShizuku(shellService)
     }
 
