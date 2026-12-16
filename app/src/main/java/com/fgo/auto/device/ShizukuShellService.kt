@@ -1,10 +1,11 @@
 package com.fgo.auto.device
 
 import android.annotation.SuppressLint
+import android.content.AttributionSource
 import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
-import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.hardware.display.VirtualDisplayConfig
 import android.media.ImageReader
@@ -18,10 +19,26 @@ import java.util.concurrent.Executor
 import kotlin.system.exitProcess
 
 /**
+ * Minimal shell ContextWrapper returning "com.android.shell" (adapted from OAS-Android ShellContext.java)
+ * so VirtualDeviceManager / DisplayManager accept calls from Shizuku UID 2000.
+ */
+private class ShellContext : ContextWrapper(null) {
+    override fun getPackageName(): String = "com.android.shell"
+    override fun getOpPackageName(): String = "com.android.shell"
+    override fun getAttributionTag(): String? = null
+    override fun getAttributionSource(): AttributionSource {
+        return if (Build.VERSION.SDK_INT >= 31) {
+            AttributionSource.Builder(Process.myUid())
+                .setPackageName("com.android.shell")
+                .build()
+        } else {
+            super.getAttributionSource()
+        }
+    }
+}
+
+/**
  * Runs inside Shizuku's privileged shell process (UID 2000).
- * Creates a true headless 1280x720 VirtualDisplay (Android 14+ VirtualDeviceManager
- * or DisplayManagerGlobal fallback, adapted from OAS-Android / Anxia-Android)
- * and resolves exact launcher activity before launching the game onto that display.
  */
 class ShizukuShellService : IShellService.Stub() {
 
@@ -31,6 +48,9 @@ class ShizukuShellService : IShellService.Stub() {
     private var vdDisplayId: Int = -1
     private var vdWidth = 1280
     private var vdHeight = 720
+    @Volatile private var lastErrorMsg: String = ""
+
+    override fun getLastError(): String = lastErrorMsg
 
     override fun destroy() {
         releaseHeadlessDisplay()
@@ -39,9 +59,7 @@ class ShizukuShellService : IShellService.Stub() {
 
     @SuppressLint("WrongConstant", "PrivateApi")
     override fun createHeadlessDisplay(width: Int, height: Int, dpi: Int): Int {
-        // Clear any leftover overlay_display_devices black window first
-        execCommand("settings put global overlay_display_devices null")
-
+        lastErrorMsg = ""
         if (vdDisplayId > 0 && virtualDisplay != null) {
             return vdDisplayId
         }
@@ -52,22 +70,22 @@ class ShizukuShellService : IShellService.Stub() {
             val reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
             imageReader = reader
 
-            // Tier 1: Android 14+ VirtualDeviceManager (OAS-Android / Anxia-Android exact approach)
             if (Build.VERSION.SDK_INT >= 34 && Process.myUid() == 2000) {
-                val id = createViaVirtualDeviceManager(reader.surface, width, height, dpi)
-                if (id > 0) {
-                    vdDisplayId = id
-                    return id
+                try {
+                    val id = createViaVirtualDeviceManager(reader.surface, width, height, dpi)
+                    if (id > 0) {
+                        vdDisplayId = id
+                        return id
+                    }
+                } catch (e: Throwable) {
+                    val cause = e.cause ?: e
+                    lastErrorMsg = "VDM失败: ${cause.javaClass.simpleName}: ${cause.message}"
                 }
+            } else {
+                lastErrorMsg = "SDK=${Build.VERSION.SDK_INT}, UID=${Process.myUid()}"
             }
-
-            // Tier 2: DisplayManagerGlobal reflection (Android 9-13)
-            val id = createViaDisplayManagerGlobal(reader.surface, width, height, dpi)
-            if (id > 0) {
-                vdDisplayId = id
-                return id
-            }
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            lastErrorMsg = "初始化失败: ${e.javaClass.simpleName}: ${e.message}"
         }
         releaseHeadlessDisplay()
         return -1
@@ -82,7 +100,8 @@ class ShizukuShellService : IShellService.Stub() {
         val smClass = Class.forName("android.os.ServiceManager")
         val getService = smClass.getMethod("getService", String::class.java)
 
-        val cdmBinder = getService.invoke(null, "companiondevice") as? IBinder ?: return -1
+        val cdmBinder = getService.invoke(null, "companiondevice") as? IBinder
+            ?: throw IllegalStateException("companiondevice service null")
         val cdmStub = Class.forName("android.companion.ICompanionDeviceManager\$Stub")
         val cdm = cdmStub.getMethod("asInterface", IBinder::class.java).invoke(null, cdmBinder)
 
@@ -109,20 +128,18 @@ class ShizukuShellService : IShellService.Stub() {
                 assoc = findAssoc()
             }
         }
-        if (assoc == null) return -1
+        if (assoc == null) throw IllegalStateException("Companion association timed out")
         val assocId = (assoc.javaClass.getMethod("getId").invoke(assoc) as Number).toInt()
 
-        val vdmBinder = getService.invoke(null, Context.VIRTUAL_DEVICE_SERVICE) as? IBinder ?: return -1
+        val vdmBinder = getService.invoke(null, Context.VIRTUAL_DEVICE_SERVICE) as? IBinder
+            ?: throw IllegalStateException("virtualdevice service null")
         val vdmIface = Class.forName("android.companion.virtual.IVirtualDeviceManager")
         val vdmStub = Class.forName("android.companion.virtual.IVirtualDeviceManager\$Stub")
         val vdmSvc = vdmStub.getMethod("asInterface", IBinder::class.java).invoke(null, vdmBinder)
 
         val vdmClass = Class.forName("android.companion.virtual.VirtualDeviceManager")
         val ctor = vdmClass.getDeclaredConstructor(vdmIface, Context::class.java).apply { isAccessible = true }
-        val activityThread = Class.forName("android.app.ActivityThread")
-            .getMethod("systemMain").invoke(null)
-        val sysCtx = activityThread.javaClass.getMethod("getSystemContext").invoke(activityThread) as Context
-        val vdm = ctor.newInstance(vdmSvc, sysCtx)
+        val vdm = ctor.newInstance(vdmSvc, ShellContext())
 
         val paramsClass = Class.forName("android.companion.virtual.VirtualDeviceParams")
         val builderClass = Class.forName("android.companion.virtual.VirtualDeviceParams\$Builder")
@@ -156,33 +173,10 @@ class ShizukuShellService : IShellService.Stub() {
         return vd.display.displayId
     }
 
-    @SuppressLint("PrivateApi")
-    private fun createViaDisplayManagerGlobal(surface: Surface, width: Int, height: Int, dpi: Int): Int {
-        val dmgClass = Class.forName("android.hardware.display.DisplayManagerGlobal")
-        val dmg = dmgClass.getMethod("getInstance").invoke(null)
-        val activityThread = Class.forName("android.app.ActivityThread")
-            .getMethod("systemMain").invoke(null)
-        val sysCtx = activityThread.javaClass.getMethod("getSystemContext").invoke(activityThread) as Context
-        val dm = sysCtx.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-        val flags = DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC or DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
-        val vd = dm.createVirtualDisplay("FGO_720P", width, height, dpi, surface, flags)
-        virtualDisplay = vd
-        return vd.display.displayId
-    }
-
     override fun releaseHeadlessDisplay() {
-        try {
-            virtualDisplay?.release()
-        } catch (_: Throwable) {
-        }
-        try {
-            virtualDevice?.javaClass?.getMethod("close")?.invoke(virtualDevice)
-        } catch (_: Throwable) {
-        }
-        try {
-            imageReader?.close()
-        } catch (_: Throwable) {
-        }
+        try { virtualDisplay?.release() } catch (_: Throwable) {}
+        try { virtualDevice?.javaClass?.getMethod("close")?.invoke(virtualDevice) } catch (_: Throwable) {}
+        try { imageReader?.close() } catch (_: Throwable) {}
         virtualDisplay = null
         virtualDevice = null
         imageReader = null
@@ -190,7 +184,6 @@ class ShizukuShellService : IShellService.Stub() {
     }
 
     override fun launchOnDisplay(packageName: String, displayId: Int): Int {
-        // Resolve the real launcher Activity component for ANY server/clone package
         val resolved = execCommandOutput("cmd package resolve-activity --brief $packageName")
             .lines()
             .map { it.trim() }
@@ -207,7 +200,6 @@ class ShizukuShellService : IShellService.Stub() {
     override fun screencapPng(): ByteArray = runScreencap("screencap -p")
 
     override fun screencapDisplayPng(displayId: Int): ByteArray {
-        // Prefer zero-copy ImageReader from headless VirtualDisplay
         if (displayId > 0 && displayId == vdDisplayId && imageReader != null) {
             val fromReader = readImageReaderPng()
             if (fromReader != null && fromReader.isNotEmpty()) return fromReader
@@ -221,12 +213,7 @@ class ShizukuShellService : IShellService.Stub() {
 
     private fun readImageReaderPng(): ByteArray? {
         val reader = imageReader ?: return null
-        val image = try {
-            reader.acquireLatestImage()
-        } catch (_: Throwable) {
-            null
-        } ?: return null
-
+        val image = try { reader.acquireLatestImage() } catch (_: Throwable) { null } ?: return null
         return try {
             val plane = image.planes[0]
             val buffer = plane.buffer

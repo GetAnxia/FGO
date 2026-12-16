@@ -37,7 +37,8 @@ class VirtualDisplayManager(private val context: Context) {
                 displayId = id
                 LogBus.i("无头后台虚拟屏创建成功: 1280×720 (displayId=$id)")
             } else {
-                LogBus.i("无头虚拟屏创建失败（请确认 Shizuku 正常运行）")
+                val err = try { shell.lastError } catch (_: Throwable) { "" }
+                LogBus.i("无头虚拟屏创建失败: $err")
             }
             id
         } catch (e: Throwable) {
