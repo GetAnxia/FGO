@@ -51,7 +51,10 @@ class TemplateMatcher(private val context: Context) {
     private val templateCache = ConcurrentHashMap<String, Mat>()
 
     private fun loadTemplate(assetRelPath: String): Mat? {
-        val normalized = if (assetRelPath.startsWith("profiles/")) assetRelPath else "profiles/$assetRelPath"
+        val normalized = when {
+            assetRelPath.startsWith("profiles/") || assetRelPath.startsWith("maafgo/") -> assetRelPath
+            else -> "profiles/$assetRelPath"
+        }
         templateCache[normalized]?.let { return it }
         return try {
             val bytes = context.assets.open(normalized).use { it.readBytes() }

@@ -26,6 +26,8 @@ object EngineRuntime {
         private set
     lateinit var ocr: OcrEngine
         private set
+    lateinit var maaPipeline: MaaPipelineEngine
+        private set
     lateinit var stateMachine: StateMachine
         private set
 
@@ -37,7 +39,8 @@ object EngineRuntime {
         device = ShizukuController(appCtx)
         matcher = TemplateMatcher(appCtx)
         ocr = OcrEngine(appCtx)
-        stateMachine = StateMachine(device, matcher, ocr, config)
+        maaPipeline = MaaPipelineEngine(appCtx, device, matcher).apply { loadAllPipelines() }
+        stateMachine = StateMachine(device, matcher, ocr, config, maaPipeline)
         initialized = true
     }
 

@@ -23,7 +23,8 @@ class StateMachine(
     private val device: ShizukuController,
     private val matcher: TemplateMatcher,
     private val ocr: OcrEngine,
-    private val config: FgoConfig
+    private val config: FgoConfig,
+    private val maaPipeline: MaaPipelineEngine? = null
 ) {
     private val battleHandler = BattleHandler(device, matcher, config)
     private val refillHandler = RefillHandler(device, matcher, config)
@@ -65,6 +66,7 @@ class StateMachine(
 
         loopJob = scope.launch(Dispatchers.Default) {
             ocr.init()
+            maaPipeline?.loadAllPipelines()
             try {
                 while (isActive && isRunning) {
                     val settings = config.loadUserSettings()
